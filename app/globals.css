@@ -1,0 +1,48 @@
+html{scroll-behavior:smooth}
+body{margin:0;background:#0B0D17;font-family:var(--font-manrope),system-ui,sans-serif}
+
+
+a{color:#D4FF3A}a:hover{color:#FFFFFF}
+@keyframes drop{from{opacity:0;transform:translateY(-14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes marq{to{transform:translateX(-50%)}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.7);opacity:.35}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-16px) rotate(calc(var(--r) * -0.4))}}
+@keyframes dash{to{stroke-dashoffset:-40}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.nav-i,.lng{transition:color .3s}
+.ind{transition:transform .5s cubic-bezier(.68,-0.55,.27,1.55)}
+.tile{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;transition:background .25s,color .25s}
+.tile:hover{background:#0B0D17!important;color:#fff!important}
+.arr{transition:transform .3s}.tile:hover .arr,.bento:hover .arr,.card:hover .arr{transform:translateX(4px) rotate(-45deg)}
+.bento{transition:background .3s,color .3s,transform .3s,border-color .3s}.bento:hover{background:#D4FF3A!important;color:#0B0D17!important;transform:translateY(-6px) rotate(-1deg);border-color:#D4FF3A!important}
+.bento .bn{transition:transform .4s cubic-bezier(.68,-0.55,.27,1.55)}.bento:hover .bn{transform:scale(1.25) rotate(-8deg)}
+.card{transition:transform .4s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .4s}
+.card:hover{transform:translateY(-8px) rotate(-.6deg);border-color:#D4FF3A!important;box-shadow:0 24px 50px rgba(0,0,0,.45)}
+.cta{transition:transform .25s cubic-bezier(.68,-0.55,.27,1.55)}.cta:hover{transform:scale(1.06) rotate(-1deg)}
+.chip,.role{transition:background .25s,color .25s,border-color .25s,transform .25s}.role:hover{transform:translateY(-3px)}
+.stk:hover{animation-play-state:paused}
+.ic:hover svg{animation:wiggle .5s}
+.fld:focus{border-color:#3B3BF5!important;outline:3px solid #E4E6FF}
+[role=dialog] a{color:#3B3BF5}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.burger{display:none!important}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.15)}}
+@keyframes brick{0%{transform:translateY(-260px) rotate(-10deg);opacity:0}55%{opacity:1}78%{transform:translateY(5px) rotate(0)}90%{transform:translateY(-2px)}100%{transform:none;opacity:1}}
+@keyframes dots{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes pinb{0%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}55%{transform:translateY(0)}70%{transform:translateY(-2px)}}
+.ic:hover .pin,.logo-anim .pin{animation:pinb .8s ease}
+.logo-anim .pin{animation:pinb 1s ease 1.6s infinite}
+@keyframes shine{to{background-position:200% 0}}
+.card:hover,.bento:hover{box-shadow:0 0 0 1px #D4FF3A,0 24px 60px rgba(212,255,58,.14)!important}
+.glass{background:rgba(21,24,39,.72)!important;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+.word{background:linear-gradient(90deg,#D4FF3A,#9CFFB0,#D4FF3A);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:shine 4s linear infinite}
+.flink{transition:color .25s}.flink:hover{color:#D4FF3A!important}
+@supports (animation-timeline: view()){.rv{animation:rise linear both!important;animation-timeline:view()!important;animation-range:entry 0% entry 60%!important}}
+@media (max-width:1240px){.desk{display:none!important}.burger{display:flex!important}}
+@media (max-width:700px){.hero-art{display:none!important}}
+
+@media (max-width:480px){.wm{display:none}}
