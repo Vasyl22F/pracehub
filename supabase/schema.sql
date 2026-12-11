@@ -106,3 +106,7 @@ grant insert, update, delete on public.jobs to authenticated;
 grant select, insert, update on public.job_private to authenticated;
 grant select, update on public.profiles to authenticated;
 grant insert on public.investor_leads to anon, authenticated;
+
+-- Needed so users can delete their own photos through the API
+create policy "photos read own" on storage.objects for select to authenticated
+  using (bucket_id = 'job-photos' and (storage.foldername(name))[1] = auth.uid()::text);
