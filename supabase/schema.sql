@@ -1,4 +1,4 @@
--- PráceHub database schema. Run once in Supabase → SQL Editor → New query → Run.
+-- ÚkolHub database schema. Run once in Supabase → SQL Editor → New query → Run.
 
 -- 1. Profiles (filled automatically from sign-up data)
 create table if not exists public.profiles (
@@ -99,7 +99,7 @@ create policy "photos upload own folder" on storage.objects for insert to authen
   with check (bucket_id = 'job-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "photos delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'job-photos' and (storage.foldername(name))[1] = auth.uid()::text);
--- PráceHub: API access rights. Run once in Supabase → SQL Editor after schema.sql.
+-- ÚkolHub: API access rights. Run once in Supabase → SQL Editor after schema.sql.
 grant usage on schema public to anon, authenticated;
 grant select on public.jobs to anon, authenticated;
 grant insert, update, delete on public.jobs to authenticated;

@@ -5,7 +5,7 @@ const unbounded = Unbounded({ subsets: ['latin', 'latin-ext', 'cyrillic'], weigh
 const manrope = Manrope({ subsets: ['latin', 'latin-ext', 'cyrillic'], weight: ['400', '500', '600', '700', '800'], variable: '--font-manrope', display: 'swap' });
 
 export const metadata = {
-  title: 'PráceHub — робота й підробітки в Чехії',
+  title: 'ÚkolHub — робота й підробітки в Чехії',
   description: 'Робота й підробітки в Чехії без посередників. Знаходьте виконавців і замовлення поруч. Українською, чеською та англійською.',
   icons: { icon: '/icon.svg' },
 };
