@@ -28,28 +28,6 @@ function Stat({ label, value, accent }) {
   );
 }
 
-function Login({ onDone }) {
-  const [email, setEmail] = useState('');
-  const [pw, setPw] = useState('');
-  const [err, setErr] = useState('');
-  async function go(e) {
-    e.preventDefault();
-    setErr('');
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
-    if (error) setErr('Невірний email або пароль'); else onDone();
-  }
-  return (
-    <form onSubmit={go} style={{ ...ui.card, maxWidth: 400, margin: '60px auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <h1 style={{ ...ui.h1, fontSize: 22 }}>Вхід в адмінку</h1>
-      <label style={ui.label}>Email<input style={ui.input} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-      <label style={ui.label}>Пароль<input style={ui.input} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
-      {err && <span style={{ color: '#FF8A80', fontWeight: 700 }}>{err}</span>}
-      <button type="submit" style={{ ...ui.btn, background: LIME, color: INK, height: 48 }}>Увійти</button>
-      <a href="/" style={{ color: MUTED }}>← На сайт</a>
-    </form>
-  );
-}
-
 function JobEditor({ job, onCancel, onSave }) {
   const [f, setF] = useState({ title: job.title, description: job.description, budget: job.budget, per: job.per, category: job.category, city: job.city, status: job.status, address: job.priv?.address || '', phone: job.priv?.phone || '', email: job.priv?.email || '' });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -165,14 +143,16 @@ export default function Admin() {
   }
 
   if (state === 'loading') return <main style={ui.page}><p style={{ textAlign: 'center', color: MUTED }}>Завантаження…</p></main>;
-  if (state === 'login') return <main style={ui.page}><Login onDone={check} /></main>;
-  if (state === 'denied') return (
-    <main style={ui.page}><div style={{ ...ui.card, maxWidth: 460, margin: '60px auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h1 style={{ ...ui.h1, fontSize: 22 }}>Немає доступу</h1>
-      <p style={{ margin: 0, color: MUTED }}>Цей акаунт не є адміністратором.</p>
-      <button style={{ ...ui.btn, background: LIME, color: INK }} onClick={async () => { await supabase.auth.signOut(); setState('login'); }}>Увійти іншим акаунтом</button>
-      <a href="/" style={{ color: MUTED }}>← На сайт</a>
-    </div></main>
+  // Anyone who is not a signed-in admin sees an ordinary "page not found", so the admin panel stays invisible.
+  // Admins sign in on the main site first, then open /admin. Data is protected by database rules anyway.
+  if (state === 'login' || state === 'denied') return (
+    <main style={{ ...ui.page, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
+        <span style={{ fontFamily: 'var(--font-unbounded), sans-serif', fontWeight: 800, fontSize: 72, color: LIME }}>404</span>
+        <span style={{ color: MUTED, fontSize: 16 }}>Сторінку не знайдено</span>
+        <a href="/" style={{ ...ui.btn, display: 'inline-flex', alignItems: 'center', background: LIME, color: INK, textDecoration: 'none' }}>На головну</a>
+      </div>
+    </main>
   );
 
   const ql = q.trim().toLowerCase();
@@ -188,7 +168,7 @@ export default function Admin() {
           <h1 style={ui.h1}>Úkol<span style={{ color: LIME }}>Hub</span> · адмінка</h1>
           <div style={{ display: 'flex', gap: 10 }}>
             <a href="/" style={{ ...ui.btn, display: 'inline-flex', alignItems: 'center', background: 'transparent', color: '#fff', border: `1px solid ${LINE}`, textDecoration: 'none' }}>На сайт</a>
-            <button style={{ ...ui.btn, background: 'transparent', color: '#fff', border: `1px solid ${LINE}` }} onClick={async () => { await supabase.auth.signOut(); setState('login'); }}>Вийти</button>
+            <button style={{ ...ui.btn, background: 'transparent', color: '#fff', border: `1px solid ${LINE}` }} onClick={async () => { await supabase.auth.signOut(); window.location.href = '/'; }}>Вийти</button>
           </div>
         </div>
 
