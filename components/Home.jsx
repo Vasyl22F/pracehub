@@ -171,6 +171,21 @@ class Home extends React.Component {
     const sub = supabase.auth.onAuthStateChange((_ev, session) => { if (session) this.setUserFromSession(session); else this.setState({ user: null }); });
     this.authSub = sub.data && sub.data.subscription;
     this.loadJobs();
+    this.trackVisit();
+  }
+  trackVisit() {
+    // Live "online now" counter for the admin panel (Supabase Realtime presence, no personal data)
+    try {
+      const key = Math.random().toString(36).slice(2);
+      this.presence = supabase.channel('online', { config: { presence: { key } } });
+      this.presence.subscribe((status) => { if (status === 'SUBSCRIBED') this.presence.track({ at: Date.now() }); });
+    } catch (e) {}
+    // One visit per browser session for the daily count
+    try {
+      if (window.sessionStorage.getItem('uh_visit')) return;
+      window.sessionStorage.setItem('uh_visit', '1');
+      supabase.from('visits').insert({ path: window.location.pathname.slice(0, 100) }).then(() => {});
+    } catch (e) {}
   }
   setUserFromSession(session) {
     const u = session.user, m = u.user_metadata || {};
@@ -232,7 +247,7 @@ class Home extends React.Component {
     if (error) this.setState({ busy: false, invError: t.eServer });
     else this.setState({ busy: false, invSent: true });
   }
-  componentWillUnmount() { if (this.authSub) this.authSub.unsubscribe(); clearInterval(this.timer); clearTimeout(this.lt1); clearTimeout(this.lt2); }
+  componentWillUnmount() { if (this.presence && supabase) supabase.removeChannel(this.presence);  if (this.authSub) this.authSub.unsubscribe(); clearInterval(this.timer); clearTimeout(this.lt1); clearTimeout(this.lt2); }
   openPost() { const u = this.state.user; this.setState({ post: 'form', pTried: false, pError: '', mobile: false, photos: [], photoFiles: [], pf: { ...PF0, phone: u ? u.phone : '', email: u ? u.email : '' } }); }
   postAd() { if (this.state.user) this.openPost(); else this.open('customer', null, true); }
   open(role, step, pending) { this.setState({ pendingPost: !!pending, authError: '', emailSent: false, busy: false, auth: true, mobile: false, forgotSent: false, resent: false, loginTried: false, step: step || (role ? 1 : 0), loggedIn: false, role: role, tried: false, codeTried: false, form: { ...EMPTY }, svc: [], legal: 0 }); }
