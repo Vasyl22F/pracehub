@@ -170,7 +170,7 @@ const EMPTY = { name: '', email: '', phone: '+420 ', city: '0', pw: '', ico: '',
 
 class Home extends React.Component {
   constructor(p) { super(p); this.state = { busy: false, authError: '', pError: '', invError: '', emailSent: false, photoFiles: [], loader: 'on', lang: 'uk', word: 0, faq: 0, invest: false, inv: { name: '', email: '', phone: '', city: '0', count: 0, msg: '', ok: false }, invTried: false, invSent: false, user: null, pendingPost: false, post: null, pf: { ...PF0 }, photos: [], pTried: false, myJobs: [], query: '', cityQ: '-1', applied: { q: '', city: -1 }, info: null, forgotSent: false, resent: false, loginTried: false, active: 1, hover: null, mega: false, mobile: false, cat: null, auth: false, step: 0, role: null, tried: false, codeTried: false, legal: 0, svc: [], pwShow: false, form: { ...EMPTY } }; }
-  componentDidMount() { const sl = STORE.get('lang'); if (sl && L[sl]) this.setState({ lang: sl }); this.initBackend(); this.lt1 = setTimeout(() => this.setState({ loader: "out" }), 2300); this.lt2 = setTimeout(() => this.setState({ loader: 'off' }), 2950); }
+  componentDidMount() { const sl = STORE.get('lang'); if (sl && L[sl]) this.setState({ lang: sl }); this.initBackend(); this.readAuthParams(); this.lt1 = setTimeout(() => this.setState({ loader: "out" }), 2300); this.lt2 = setTimeout(() => this.setState({ loader: 'off' }), 2950); }
   componentDidUpdate(pp, ps) { if (ps.lang !== this.state.lang) STORE.set('lang', this.state.lang); }
   async initBackend() {
     if (!supabase) return;
@@ -195,6 +195,15 @@ class Home extends React.Component {
       supabase.from('visits').insert({ path: window.location.pathname.slice(0, 100) }).then(() => {});
     } catch (e) {}
   }
+  readAuthParams() {
+    // /?auth=login&next=/job/<id> opens the login window and returns to the listing afterwards
+    try {
+      const q = new URLSearchParams(window.location.search), nx = q.get('next'), a = q.get('auth');
+      if (nx && /^\/job\/[0-9a-f-]{36}$/.test(nx)) this.nextUrl = nx;
+      if (a === 'login') this.open(null, 'login'); else if (a === 'worker') this.open('worker'); else if (a === 'signup') this.open(null);
+      if (a || nx) window.history.replaceState(null, '', '/');
+    } catch (e) {}
+  }
   setUserFromSession(session) {
     const u = session.user, m = u.user_metadata || {};
     this.setState({ user: { id: u.id, name: m.name || u.email, email: u.email, phone: m.phone || '' } });
@@ -212,9 +221,10 @@ class Home extends React.Component {
     const s = this.state, f = s.form, t = L[s.lang];
     if (!supabase) { this.setState({ step: 3, user: { name: f.name, email: f.email.trim(), phone: f.phone } }); return; }
     this.setState({ busy: true, authError: '' });
-    const { data, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.pw, options: { emailRedirectTo: window.location.origin, data: { name: f.name.trim(), phone: f.phone.trim(), role: s.role, city: +f.city, legal: s.legal, ico: f.ico, rtw: +f.rtw, services: s.svc, newsletter: !!f.news, lang: s.lang } } });
+    const { data, error } = await supabase.auth.signUp({ email: f.email.trim(), password: f.pw, options: { emailRedirectTo: window.location.origin + (this.nextUrl || ''), data: { name: f.name.trim(), phone: f.phone.trim(), role: s.role, city: +f.city, legal: s.legal, ico: f.ico, rtw: +f.rtw, services: s.svc, newsletter: !!f.news, lang: s.lang } } });
     if (error) { this.setState({ busy: false, authError: /registered|exists/i.test(error.message) ? t.eExists : t.eServer + ' (' + error.message + ')' }); return; }
     if (data.user && data.user.identities && data.user.identities.length === 0) { this.setState({ busy: false, authError: t.eExists }); return; }
+    if (data.session && this.nextUrl) { window.location.href = this.nextUrl; return; }
     if (data.session) this.setState({ busy: false, step: 3, emailSent: false });
     else this.setState({ busy: false, step: 3, emailSent: true });
   }
@@ -224,6 +234,7 @@ class Home extends React.Component {
     this.setState({ busy: true, authError: '' });
     const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.pw });
     if (error) { this.setState({ busy: false, authError: /confirm/i.test(error.message) ? t.eNotConfirmed : t.eLogin }); return; }
+    if (this.nextUrl) { window.location.href = this.nextUrl; return; }
     this.setState({ busy: false, step: 3, loggedIn: true, emailSent: false });
   }
   async publishJob() {
@@ -290,7 +301,7 @@ class Home extends React.Component {
     const pe = {}, pb = {}, pSet = {};
     Object.keys(pv).forEach(k => { pe[k] = pT && !pv[k]; pb[k] = pe[k] ? red : grey; });
     ['title', 'cat', 'date', 'desc', 'city', 'addr', 'budget', 'phone', 'email'].forEach(k => { pSet[k] = (e) => { const val = e.target.value; this.setState(st => ({ pf: { ...st.pf, [k]: val } })); }; });
-    const mine = s.myJobs.filter(m => (s.cat === null || m.cat === s.cat)).map(m => ({ cat: t.cats[m.cat][0], color: PAL[m.cat % 4], title: m.title, city: t.cities[m.city], when: m.created ? relDay(m.created, t) : t.when[0], price: fmt(m.budget) + ' Kč' + (m.per ? '/' + t.hr : ''), urgent: false, isNew: true, photo: m.photo, hasPhoto: !!m.photo, border: '#7B61FF', delay: '0ms' }));
+    const mine = s.myJobs.filter(m => (s.cat === null || m.cat === s.cat)).map(m => ({ cat: t.cats[m.cat][0], color: PAL[m.cat % 4], title: m.title, city: t.cities[m.city], when: m.created ? relDay(m.created, t) : t.when[0], price: fmt(m.budget) + ' Kč' + (m.per ? '/' + t.hr : ''), urgent: false, isNew: true, photo: m.photo, hasPhoto: !!m.photo, border: '#7B61FF', delay: '0ms', go: () => { if (m.id) window.location.href = '/job/' + m.id; } }));
     const I = s.inv, idg = I.phone.replace(/\D/g, '');
     const iErrRaw = { name: I.name.trim().length < 2, email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(I.email.trim()), phone: !(/^(420)?\d{9}$/.test(idg) || (idg.length >= 10 && idg.length <= 13 && !idg.startsWith('420'))), ok: !I.ok };
     const iErr = Object.keys(iErrRaw).reduce((o, k) => { o[k] = s.invTried && iErrRaw[k]; return o; }, {});
@@ -339,7 +350,7 @@ class Home extends React.Component {
       infoOpen: !!s.info, infoTitle: s.info ? t.pages[s.info][0] : '', infoParas: s.info ? t.pages[s.info][1] : [], closeInfo: () => this.setState({ info: null }),
       openTerms: (e) => { e.preventDefault(); this.setState({ info: 'terms' }); }, openPriv: (e) => { e.preventDefault(); this.setState({ info: 'privacy' }); }, openRules: (e) => { e.preventDefault(); this.setState({ info: 'rules' }); },
       chips: [null, 0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ name: i === null ? t.all : t.cats[i][0], bg: i === s.cat ? '#D4FF3A' : 'transparent', fg: i === s.cat ? '#0B0D17' : '#FFFFFF', border: i === s.cat ? '#D4FF3A' : '#333852', pick: () => this.setState({ cat: i }) })),
-      jobs: mine.concat(jobsList.map((x, n) => { const j = x.j; return { cat: t.cats[j[0]][0], color: PAL[j[0] % 4], title: t.jobs[x.i], city: t.cities[j[1]] + DISTRICT[x.i], when: t.when[j[2]], price: j[4] === 'neg' ? t.neg : fmt(j[3]) + ' Kč' + (j[4] === 'h' ? '/' + t.hr : ''), urgent: j[5], delay: (n * 60) + 'ms' , isNew: false, hasPhoto: false, photo: '', border: '#262A40' }; })),
+      jobs: mine.concat(jobsList.map((x, n) => { const j = x.j; return { cat: t.cats[j[0]][0], color: PAL[j[0] % 4], title: t.jobs[x.i], city: t.cities[j[1]] + DISTRICT[x.i], when: t.when[j[2]], price: j[4] === 'neg' ? t.neg : fmt(j[3]) + ' Kč' + (j[4] === 'h' ? '/' + t.hr : ''), urgent: j[5], delay: (n * 60) + 'ms' , go: () => this.open('worker'), isNew: false, hasPhoto: false, photo: '', border: '#262A40' }; })),
       steps: t.steps.map((st, i) => ({ num: '0' + (i + 1), title: st[0], text: st[1], delay: (i * 150) + 'ms', bg: ['#D4FF3A', '#7B61FF', '#FFFFFF'][i], fg: ['#0B0D17', '#FFFFFF', '#0B0D17'][i] })),
       openLogin: () => this.open(null, 'login'), openCustomer: () => this.postAd(), openWorker: () => this.open('worker'), openSignup: () => this.open(null),
       authOpen: s.auth, closeAuth: () => this.setState({ auth: false }), stop: (e) => e.stopPropagation(),
@@ -535,7 +546,7 @@ class Home extends React.Component {
 </div>
 <div style={css(`display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px`)}>
 {(V.jobs || []).map((j, $index) => (<React.Fragment key={$index}>
-<article className="card" style={css(`animation: rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: ${j.delay}; background: linear-gradient(160deg, #1A1E32, #121525); border: 1px solid ${j.border}; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 14px`)}>
+<article className="card" onClick={j.go} style={css(`cursor: pointer; animation: rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: ${j.delay}; background: linear-gradient(160deg, #1A1E32, #121525); border: 1px solid ${j.border}; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 14px`)}>
 {j.hasPhoto ? (<><img src={j.photo} alt="" style={css(`width: 100%; height: 150px; object-fit: cover; border-radius: 16px`)} /></>) : null}
 <div style={css(`display: flex; justify-content: space-between; align-items: center; gap: 8px`)}>
 <span style={css(`font-size: 12px; font-weight: 800; color: #0B0D17; background: ${j.color}; border-radius: 8px; padding: 5px 10px`)}>{j.cat}</span>
@@ -546,7 +557,7 @@ class Home extends React.Component {
 <div style={css(`display: flex; align-items: center; gap: 6px; font-size: 14px; color: #A9AEC4`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>{j.city} · {j.when}</div>
 <div style={css(`margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px dashed #333852`)}>
 <span style={css(`font-family: var(--font-unbounded), sans-serif; font-weight: 700; font-size: 18px; color: #D4FF3A`)}>{j.price}</span>
-<button onClick={V.openWorker} className="cta" style={css(`height: 42px; padding: 0 14px; border-radius: 12px; border: 0; background: #FFFFFF; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px`)}>{V.t.respond}<svg className="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+<button onClick={(e) => { e.stopPropagation(); j.go(); }} className="cta" style={css(`height: 42px; padding: 0 14px; border-radius: 12px; border: 0; background: #FFFFFF; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px`)}>{V.t.respond}<svg className="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
 </div>
 </article>
 </React.Fragment>))}

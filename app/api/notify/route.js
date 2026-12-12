@@ -20,7 +20,8 @@ function safeEqual(a, b) {
 export async function POST(req) {
   const secret = process.env.NOTIFY_SECRET;
   if (!secret || !safeEqual(req.headers.get('x-notify-secret') || '', secret)) return new Response('forbidden', { status: 403 });
-  const key = process.env.RESEND_API_KEY, to = process.env.ADMIN_EMAIL;
+  const key = process.env.RESEND_API_KEY;
+  let to = process.env.ADMIN_EMAIL;
   if (!key || !to) return new Response('not configured', { status: 500 });
 
   let body;
@@ -48,6 +49,22 @@ export async function POST(req) {
       Місто: ${esc(CITIES[r.city] || r.city)}<br>Квартир на рік: ${esc(r.flats_per_year)}</p>
       <p style="white-space:pre-wrap">${esc(r.message)}</p>
       <p><a href="${site}/admin">Відкрити адмін-панель</a></p></div>`;
+  } else if (body.table === 'job_responses') {
+    // E-mail to the listing owner, in Ukrainian and Czech
+    if (!r.to || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(r.to))) return new Response('no recipient', { status: 200 });
+    to = String(r.to);
+    const link = `${site}/job/${encodeURIComponent(r.job_id || '')}`;
+    subject = `Нова відповідь на ваше оголошення / Nová reakce: ${String(r.job_title || '').slice(0, 70)}`;
+    html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">
+      <h2 style="margin:0 0 12px">Хтось відгукнувся на ваше оголошення</h2>
+      <p style="color:#666;margin:0 0 12px">Někdo reagoval na váš inzerát</p>
+      <p><b>${esc(r.job_title)}</b></p>
+      <p>Ім'я / Jméno: <b>${esc(r.name)}</b><br>
+      Телефон / Telefon: <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a><br>
+      Email: <a href="mailto:${esc(r.email)}">${esc(r.email)}</a></p>
+      ${r.message ? `<p style="white-space:pre-wrap;background:#f4f5fa;padding:12px;border-radius:8px">${esc(r.message)}</p>` : ''}
+      <p><a href="${link}">Відкрити оголошення / Otevřít inzerát</a></p>
+      <p style="color:#888;font-size:12px">ÚkolHub · Не платіть передоплату незнайомим людям. / Neplaťte zálohy neznámým lidem.</p></div>`;
   } else {
     return new Response('ignored', { status: 200 });
   }
