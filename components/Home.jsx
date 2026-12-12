@@ -151,6 +151,7 @@ const PROS = [];
 const go = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 const SEC = ['cats', 'jobs', 'pros', 'how'];
 const PF0 = { title: '', cat: '-1', date: '', desc: '', city: '0', addr: '', budget: '', per: 0, phone: '', email: '', rules: false };
+const XTRA = { uk: { admin: 'Адмін-панель' }, cs: { admin: 'Administrace' }, en: { admin: 'Admin panel' } };
 const ICONS = ['M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5', 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z', 'M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z', 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', 'M1 6h13v10H1zM14 10h4l3 3v3h-7M5.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M3 10h8v10H3zM13 4h8v16h-8zM3 14h8M13 10h8', 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', 'M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14'];
 const FEAT_ICONS = ['M20 12V8H4v12h8M4 8l2-4h12l2 4M16 19l2 2 4-4', 'M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z', 'M7 2h10v20H7zM11 18h2'];
 const BRICKS = [];
@@ -168,7 +169,7 @@ class Home extends React.Component {
     if (!supabase) return;
     const { data } = await supabase.auth.getSession();
     if (data && data.session) this.setUserFromSession(data.session);
-    const sub = supabase.auth.onAuthStateChange((_ev, session) => { if (session) this.setUserFromSession(session); else this.setState({ user: null }); });
+    const sub = supabase.auth.onAuthStateChange((_ev, session) => { if (session) this.setUserFromSession(session); else { this.adminChecked = null; this.setState({ user: null, isAdmin: false }); } });
     this.authSub = sub.data && sub.data.subscription;
     this.loadJobs();
     this.trackVisit();
@@ -190,6 +191,10 @@ class Home extends React.Component {
   setUserFromSession(session) {
     const u = session.user, m = u.user_metadata || {};
     this.setState({ user: { id: u.id, name: m.name || u.email, email: u.email, phone: m.phone || '' } });
+    if (this.adminChecked !== u.id) {
+      this.adminChecked = u.id;
+      supabase.from('admins').select('user_id').eq('user_id', u.id).maybeSingle().then(({ data }) => this.setState({ isAdmin: !!data }), () => {});
+    }
   }
   async loadJobs() {
     const { data, error } = await supabase.from('jobs').select('id, title, category, city, budget, per, photos, created_at').eq('status', 'active').order('created_at', { ascending: false }).limit(60);
@@ -346,7 +351,11 @@ class Home extends React.Component {
       doneBtnLabel: s.pendingPost ? t.toPost : t.doneBtn,
       finishAuth: () => { const p = s.pendingPost; this.setState({ auth: false, pendingPost: false }); if (p) setTimeout(() => this.openPost(), 30); },
       noUser: !s.user, hasUser: !!s.user, userIni: s.user ? (s.user.name || '?')[0].toUpperCase() : '',
-      logout: () => { if (supabase) supabase.auth.signOut(); this.setState({ user: null }); },
+      userName: s.user ? s.user.name : '', userEmail: s.user ? s.user.email : '', userFirst: s.user ? String(s.user.name || '').split(/[\s@]/)[0] : '',
+      userMenu: !!s.userMenu, isAdmin: !!s.isAdmin, x: XTRA[s.lang] || XTRA.uk,
+      toggleUserMenu: () => this.setState(st => ({ userMenu: !st.userMenu })), closeUserMenu: () => this.setState({ userMenu: false }),
+      openPostMenu: () => { this.setState({ userMenu: false }); this.postAd(); },
+      logout: () => { if (supabase) supabase.auth.signOut(); this.setState({ user: null, userMenu: false, isAdmin: false, mobile: false }); },
       postOpen: !!s.post, postForm: s.post === 'form', postDone: s.post === 'done', closePost: () => this.setState({ post: null }),
       pf: s.pf, pSet: pSet, pb: pb, pe: pe,
       descCount: s.pf.desc.length, descErrText: pe.desc ? t.eDesc : '',
@@ -410,8 +419,13 @@ class Home extends React.Component {
 </div>
 <button className="desk cta" onClick={V.openInvest} style={css(`height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #D4FF3A; background: transparent; color: #D4FF3A; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 7px`)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>{V.t.invBtn}</button>
 {V.noUser ? (<><button className="desk" onClick={V.openLogin} style={css(`height: 46px; padding: 0 16px; border-radius: 12px; border: 1px solid #333852; background: transparent; font: 700 14px var(--font-manrope), sans-serif; color: #FFFFFF; cursor: pointer`)}>{V.t.login}</button></>) : null}
-{V.hasUser ? (<><button className="desk" onClick={V.logout} title={V.t.logout} style={css(`height: 46px; padding: 0 12px 0 6px; border-radius: 12px; border: 1px solid #333852; background: transparent; font: 700 14px var(--font-manrope), sans-serif; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; gap: 8px; animation: pop .4s both`)}><span style={css(`width: 34px; height: 34px; border-radius: 10px; background: #D4FF3A; color: #0B0D17; display: flex; align-items: center; justify-content: center; font: 800 14px var(--font-unbounded), sans-serif`)}>{V.userIni}</span>{V.t.logout}</button></>) : null}
+{V.hasUser ? (<><div className="desk" onMouseLeave={V.closeUserMenu} style={css(`position: relative`)}><button onClick={V.toggleUserMenu} aria-expanded={V.userMenu} style={css(`height: 46px; padding: 0 12px 0 6px; border-radius: 12px; border: 1px solid #333852; background: transparent; font: 700 14px var(--font-manrope), sans-serif; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; gap: 8px; animation: pop .4s both`)}><span style={css(`width: 34px; height: 34px; border-radius: 10px; background: #D4FF3A; color: #0B0D17; display: flex; align-items: center; justify-content: center; font: 800 14px var(--font-unbounded), sans-serif`)}>{V.userIni}</span><span style={css(`max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`)}>{V.userFirst}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+{V.userMenu ? (<div style={css(`position: absolute; right: 0; top: 52px; min-width: 240px; background: #FFFFFF; color: #0B0D17; border-radius: 16px; padding: 8px; box-shadow: 0 24px 60px rgba(0,0,0,.45); z-index: 60; animation: drop .25s both; display: flex; flex-direction: column`)}><div style={css(`padding: 10px 12px 12px; border-bottom: 1px solid #E6E8F0; margin-bottom: 6px`)}><div style={css(`font: 800 15px var(--font-manrope), sans-serif`)}>{V.userName}</div><div style={css(`font: 500 13px var(--font-manrope), sans-serif; color: #5B6078; overflow: hidden; text-overflow: ellipsis`)}>{V.userEmail}</div></div>
+<button onClick={V.openPostMenu} style={css(`text-align: left; border: 0; background: transparent; padding: 11px 12px; border-radius: 10px; font: 700 14px var(--font-manrope), sans-serif; cursor: pointer; color: #0B0D17`)}>{V.t.post}</button>
+{V.isAdmin ? (<a href="/admin" style={css(`padding: 11px 12px; border-radius: 10px; font: 700 14px var(--font-manrope), sans-serif; color: #3B3BF5; text-decoration: none`)}>{V.x.admin}</a>) : null}
+<button onClick={V.logout} style={css(`text-align: left; border: 0; background: transparent; padding: 11px 12px; border-radius: 10px; font: 700 14px var(--font-manrope), sans-serif; cursor: pointer; color: #B3261E`)}>{V.t.logout}</button></div>) : null}</div></>) : null}
 <button className="desk cta" onClick={V.openCustomer} style={css(`height: 46px; padding: 0 18px; border-radius: 12px; border: 0; background: #7B61FF; color: #FFFFFF; font: 700 14px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.post}</button>
+{V.hasUser ? (<button className="burger" aria-label={V.userName} onClick={V.toggleMobile} style={css(`width: 46px; height: 46px; border-radius: 12px; border: 1px solid #333852; background: transparent; align-items: center; justify-content: center; cursor: pointer; padding: 0`)}><span style={css(`width: 34px; height: 34px; border-radius: 10px; background: #D4FF3A; color: #0B0D17; display: flex; align-items: center; justify-content: center; font: 800 14px var(--font-unbounded), sans-serif`)}>{V.userIni}</span></button>) : null}
 <button className="burger" aria-label={V.t.menu} onClick={V.toggleMobile} style={css(`width: 46px; height: 46px; border-radius: 12px; border: 0; background: #D4FF3A; align-items: center; justify-content: center; cursor: pointer`)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0B0D17" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"></path></svg></button>
 </div>
 </div>
@@ -438,7 +452,7 @@ class Home extends React.Component {
 <button onClick={m.go} style={css(`animation: rise .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: ${m.delay}; color: #FFFFFF; background: transparent; border: 0; border-bottom: 2px solid rgba(255,255,255,.25); text-align: left; cursor: pointer; font-family: var(--font-unbounded), sans-serif; font-weight: 800; font-size: 34px; padding: 14px 0; display: flex; justify-content: space-between; align-items: center`)}>{m.label}<span style={css(`font-size: 14px; color: #D4FF3A`)}>{m.num}</span></button>
 </React.Fragment>))}
 <button onClick={V.openInvest} style={css(`margin-top: 16px; height: 56px; border-radius: 16px; border: 2px solid #D4FF3A; background: #D4FF3A; color: #0B0D17; font: 800 16px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.invBtn} →</button>
-<button onClick={V.openLogin} style={css(`height: 56px; border-radius: 16px; border: 2px solid #FFFFFF; background: transparent; color: #FFFFFF; font: 700 16px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.login} / {V.t.regTitle}</button>
+{V.noUser ? (<button onClick={V.openLogin} style={css(`height: 56px; border-radius: 16px; border: 2px solid #FFFFFF; background: transparent; color: #FFFFFF; font: 700 16px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.login} / {V.t.regTitle}</button>) : (<><div style={css(`display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; border: 2px solid rgba(255,255,255,.35); color: #FFFFFF`)}><span style={css(`width: 40px; height: 40px; border-radius: 12px; background: #D4FF3A; color: #0B0D17; display: flex; align-items: center; justify-content: center; font: 800 16px var(--font-unbounded), sans-serif; flex: none`)}>{V.userIni}</span><span style={css(`display: flex; flex-direction: column; min-width: 0; flex: 1`)}><b style={css(`font: 800 16px var(--font-manrope), sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`)}>{V.userName}</b><span style={css(`font: 500 13px var(--font-manrope), sans-serif; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`)}>{V.userEmail}</span></span><button onClick={V.logout} style={css(`border: 0; background: transparent; color: #FFFFFF; font: 700 14px var(--font-manrope), sans-serif; text-decoration: underline; cursor: pointer; flex: none`)}>{V.t.logout}</button></div>{V.isAdmin ? (<a href="/admin" style={css(`height: 56px; border-radius: 16px; border: 2px solid #FFFFFF; color: #FFFFFF; font: 700 16px var(--font-manrope), sans-serif; display: flex; align-items: center; justify-content: center; text-decoration: none`)}>{V.x.admin}</a>) : null}</>)}
 <button onClick={V.openCustomer} style={css(`height: 56px; border-radius: 16px; border: 0; background: #0B0D17; color: #D4FF3A; font: 700 16px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.post}</button>
 </div>
 </>) : null}
