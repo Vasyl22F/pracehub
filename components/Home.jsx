@@ -151,6 +151,13 @@ const PROS = [];
 const go = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 const SEC = ['cats', 'jobs', 'pros', 'how'];
 const PF0 = { title: '', cat: '-1', date: '', desc: '', city: '0', addr: '', budget: '', per: 0, phone: '', email: '', rules: false };
+
+// Rotating hero word. Lives in its own component so the timer re-renders only this word, not the whole page.
+function SlotWord({ words }) {
+  const [n, setN] = React.useState(0);
+  React.useEffect(() => { const t = setInterval(() => setN((x) => (x + 1) % 6), 2200); return () => clearInterval(t); }, []);
+  return (<span style={css(`display: flex; flex-direction: column; transform: translateY(-${(n % 6) * 1.15}em); transition: transform .8s cubic-bezier(.68,-0.55,.27,1.55); will-change: transform`)}>{(words || []).map((w, i) => (<span key={i} className="word" style={css(`height: 1.15em; line-height: 1.15em; color: #D4FF3A; white-space: nowrap`)}>{w}</span>))}</span>);
+}
 const XTRA = { uk: { admin: 'Адмін-панель' }, cs: { admin: 'Administrace' }, en: { admin: 'Admin panel' } };
 const ICONS = ['M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5', 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z', 'M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z', 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', 'M1 6h13v10H1zM14 10h4l3 3v3h-7M5.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M3 10h8v10H3zM13 4h8v16h-8zM3 14h8M13 10h8', 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', 'M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14'];
 const FEAT_ICONS = ['M20 12V8H4v12h8M4 8l2-4h12l2 4M16 19l2 2 4-4', 'M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z', 'M7 2h10v20H7zM11 18h2'];
@@ -163,7 +170,7 @@ const EMPTY = { name: '', email: '', phone: '+420 ', city: '0', pw: '', ico: '',
 
 class Home extends React.Component {
   constructor(p) { super(p); this.state = { busy: false, authError: '', pError: '', invError: '', emailSent: false, photoFiles: [], loader: 'on', lang: 'uk', word: 0, faq: 0, invest: false, inv: { name: '', email: '', phone: '', city: '0', count: 0, msg: '', ok: false }, invTried: false, invSent: false, user: null, pendingPost: false, post: null, pf: { ...PF0 }, photos: [], pTried: false, myJobs: [], query: '', cityQ: '-1', applied: { q: '', city: -1 }, info: null, forgotSent: false, resent: false, loginTried: false, active: 1, hover: null, mega: false, mobile: false, cat: null, auth: false, step: 0, role: null, tried: false, codeTried: false, legal: 0, svc: [], pwShow: false, form: { ...EMPTY } }; }
-  componentDidMount() { const sl = STORE.get('lang'); if (sl && L[sl]) this.setState({ lang: sl }); this.initBackend(); this.lt1 = setTimeout(() => this.setState({ loader: "out" }), 2300); this.lt2 = setTimeout(() => this.setState({ loader: 'off' }), 2950); this.timer = setInterval(() => this.setState(st => ({ word: (st.word + 1) % 6 })), 2200); }
+  componentDidMount() { const sl = STORE.get('lang'); if (sl && L[sl]) this.setState({ lang: sl }); this.initBackend(); this.lt1 = setTimeout(() => this.setState({ loader: "out" }), 2300); this.lt2 = setTimeout(() => this.setState({ loader: 'off' }), 2950); }
   componentDidUpdate(pp, ps) { if (ps.lang !== this.state.lang) STORE.set('lang', this.state.lang); }
   async initBackend() {
     if (!supabase) return;
@@ -459,13 +466,13 @@ class Home extends React.Component {
 </header>
 {/* HERO */}
 <section style={css(`position: relative; padding: 64px 24px 56px`)}>
-<div aria-hidden="true" style={css(`position: absolute; left: -120px; top: -60px; width: 520px; height: 520px; border-radius: 50%; background: #7B61FF; opacity: .22; filter: blur(110px); animation: drift 14s ease-in-out infinite; pointer-events: none`)}></div>
-<div aria-hidden="true" style={css(`position: absolute; right: -80px; top: 160px; width: 420px; height: 420px; border-radius: 50%; background: #D4FF3A; opacity: .12; filter: blur(110px); animation: drift 18s ease-in-out infinite reverse; pointer-events: none`)}></div>
+<div aria-hidden="true" style={css(`position: absolute; left: -120px; top: -60px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(closest-side, rgba(123,97,255,.42), rgba(123,97,255,0)); will-change: transform; animation: drift 14s ease-in-out infinite; pointer-events: none`)}></div>
+<div aria-hidden="true" style={css(`position: absolute; right: -80px; top: 160px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(closest-side, rgba(212,255,58,.2), rgba(212,255,58,0)); will-change: transform; animation: drift 18s ease-in-out infinite reverse; pointer-events: none`)}></div>
 <svg aria-hidden="true" width="90" height="90" viewBox="0 0 100 100" style={css(`position: absolute; left: 46%; top: 30px; animation: spin 14s linear infinite`)}><path d="M50 0v100M0 50h100M15 15l70 70M85 15 15 85" stroke="#7B61FF" strokeWidth="10" strokeLinecap="round"></path></svg>
 <div style={css(`max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 40px; align-items: center`)}>
 <div style={css(`flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px`)}>
 <span style={css(`align-self: flex-start; display: flex; align-items: center; gap: 8px; border: 1px solid #333852; border-radius: 99px; padding: 8px 14px; font-weight: 600; font-size: 14px; color: #C9CDE0; animation: rise .6s both`)}><span style={css(`width: 8px; height: 8px; border-radius: 50%; background: #D4FF3A; animation: pulse 1.6s infinite`)}></span>{V.t.badge}</span>
-<h1 style={css(`margin: 0; font-family: var(--font-unbounded), sans-serif; font-weight: 800; font-size: clamp(40px, 5.4vw, 74px); line-height: 1.08; letter-spacing: -2px; animation: rise .7s .1s both`)}>{V.t.h1a}<br /><span style={css(`display: inline-block; height: 1.15em; overflow: hidden; vertical-align: bottom`)}><span style={css(`display: flex; flex-direction: column; transform: translateY(-${V.slotY}em); transition: transform .8s cubic-bezier(.68,-0.55,.27,1.55)`)}>{(V.t.words || []).map((w, $index) => (<React.Fragment key={$index}><span className="word" style={css(`height: 1.15em; line-height: 1.15em; color: #D4FF3A; white-space: nowrap`)}>{w}</span></React.Fragment>))}</span></span></h1>
+<h1 style={css(`margin: 0; font-family: var(--font-unbounded), sans-serif; font-weight: 800; font-size: clamp(40px, 5.4vw, 74px); line-height: 1.08; letter-spacing: -2px; animation: rise .7s .1s both`)}>{V.t.h1a}<br /><span style={css(`display: inline-block; height: 1.15em; overflow: hidden; vertical-align: bottom`)}><SlotWord words={V.t.words} /></span></h1>
 <p style={css(`margin: 0; font-size: 19px; line-height: 1.55; color: #A9AEC4; max-width: 580px; animation: rise .7s .2s both`)}>{V.t.sub}</p>
 <form onSubmit={V.doSearch} style={css(`display: flex; flex-wrap: wrap; gap: 8px; background: #FFFFFF; border-radius: 20px; padding: 8px; max-width: 760px; animation: rise .7s .3s both; box-shadow: 8px 8px 0 #7B61FF`)}>
 <label style={css(`flex: 1 1 260px; display: flex; align-items: center; gap: 10px; padding: 0 14px`)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7186" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span className="sr">{V.t.q}</span><input value={V.query} onChange={V.setQuery} placeholder={V.t.q} style={css(`flex: 1; min-width: 0; border: 0; outline: none; font: 500 16px var(--font-manrope), sans-serif; height: 52px; background: transparent; color: #0B0D17`)} /></label>
