@@ -2,8 +2,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
-const LIME = '#D4FF3A', VIO = '#7B61FF', INK = '#0B0D17', CARD = '#151827', LINE = '#262A40', MUTED = '#A9AEC4';
-const PAL = ['#D4FF3A', '#7B61FF', '#FFFFFF', '#B9ADFF'];
+import { CATS, CITIES, LIME, INK, CARD, LINE, MUTED, PAL, ui, Logo, fmt, fmtDate, readLang, Stars, StarPicker, RatingLine, RW } from './shared';
 
 const T = {
   uk: {
@@ -15,7 +14,7 @@ const T = {
     respond: 'Відгукнутися і показати контакт', sending: 'Надсилаємо…', responded: 'Ви відгукнулися. Замовник отримав лист із вашими контактами.',
     own: 'Це ваше оголошення.', yourResp: 'Відгуки', noResp: 'Поки що ніхто не відгукнувся.',
     phone: 'Телефон', email: 'Email', address: 'Адреса', map: 'Відкрити на карті', notFound: 'Оголошення не знайдено або його вже закрили.',
-    err: 'Не вдалося. Спробуйте ще раз.', safety: 'Не платіть передоплату незнайомим людям і не надсилайте дані картки.', loading: 'Завантаження…', share: 'Поділитися', copied: 'Посилання скопійовано',
+    err: 'Не вдалося. Спробуйте ще раз.', safety: 'Не платіть передоплату незнайомим людям і не надсилайте дані картки.', loading: 'Завантаження…', share: 'Поділитися', copied: 'Посилання скопійовано', my: 'Мої оголошення', rate: 'Оцінити роботу', rateEdit: 'Змінити оцінку', rateTextPh: 'Як пройшла робота? (необов’язково)', save: 'Зберегти', cancel: 'Скасувати', yourRating: 'Ваша оцінка', profile: 'Профіль майстра',
   },
   cs: {
     back: '← Všechny zakázky', cats: ['Stavebnictví', 'Opravy', 'Úklid', 'Sklad', 'Doručování', 'Stěhování', 'Péče', 'IT a design'],
@@ -26,7 +25,7 @@ const T = {
     respond: 'Reagovat a zobrazit kontakt', sending: 'Odesíláme…', responded: 'Reagovali jste. Zadavatel dostal e-mail s vašimi kontakty.',
     own: 'Toto je váš inzerát.', yourResp: 'Reakce', noResp: 'Zatím nikdo nereagoval.',
     phone: 'Telefon', email: 'E-mail', address: 'Adresa', map: 'Otevřít na mapě', notFound: 'Inzerát nebyl nalezen nebo už byl uzavřen.',
-    err: 'Nepodařilo se. Zkuste to znovu.', safety: 'Neplaťte zálohy neznámým lidem a neposílejte údaje o kartě.', loading: 'Načítání…', share: 'Sdílet', copied: 'Odkaz zkopírován',
+    err: 'Nepodařilo se. Zkuste to znovu.', safety: 'Neplaťte zálohy neznámým lidem a neposílejte údaje o kartě.', loading: 'Načítání…', share: 'Sdílet', copied: 'Odkaz zkopírován', my: 'Moje inzeráty', rate: 'Ohodnotit práci', rateEdit: 'Změnit hodnocení', rateTextPh: 'Jak práce proběhla? (nepovinné)', save: 'Uložit', cancel: 'Zrušit', yourRating: 'Vaše hodnocení', profile: 'Profil řemeslníka',
   },
   en: {
     back: '← All listings', cats: ['Construction', 'Repairs', 'Cleaning', 'Warehouse', 'Delivery', 'Moving', 'Care', 'IT & design'],
@@ -37,29 +36,9 @@ const T = {
     respond: 'Respond and show contact', sending: 'Sending…', responded: 'You responded. The customer got an e-mail with your contacts.',
     own: 'This is your listing.', yourResp: 'Responses', noResp: 'No responses yet.',
     phone: 'Phone', email: 'E-mail', address: 'Address', map: 'Open on map', notFound: 'Listing not found or already closed.',
-    err: 'Something went wrong. Please try again.', safety: 'Never pay deposits to strangers or share card details.', loading: 'Loading…', share: 'Share', copied: 'Link copied',
+    err: 'Something went wrong. Please try again.', safety: 'Never pay deposits to strangers or share card details.', loading: 'Loading…', share: 'Share', copied: 'Link copied', my: 'My listings', rate: 'Rate the work', rateEdit: 'Change rating', rateTextPh: 'How did it go? (optional)', save: 'Save', cancel: 'Cancel', yourRating: 'Your rating', profile: 'Worker profile',
   },
 };
-
-const ui = {
-  page: { minHeight: '100vh', background: INK, color: '#fff', fontFamily: 'var(--font-manrope), sans-serif', padding: '20px 16px 60px' },
-  wrap: { maxWidth: 1100, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 },
-  card: { background: CARD, border: `1px solid ${LINE}`, borderRadius: 24, padding: 22 },
-  btn: { height: 52, padding: '0 20px', borderRadius: 14, border: 0, font: '800 15px var(--font-manrope), sans-serif', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none' },
-  h: { fontFamily: 'var(--font-unbounded), sans-serif', fontWeight: 800, margin: 0 },
-};
-
-function Logo() {
-  return (
-    <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: '#fff' }}>
-      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill={LIME} /><path d="M10.5 7.5V20a9.5 9.5 0 0 0 19 0V7.5" fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" /><g transform="translate(13.4 11.75) scale(.55)"><path d="M12 1a9.5 9.5 0 0 1 9.5 9.5C21.5 17.2 12 25 12 25S2.5 17.2 2.5 10.5A9.5 9.5 0 0 1 12 1z" fill={VIO} /><circle cx="12" cy="10.5" r="3.8" fill={LIME} /></g></svg>
-      <span style={{ ...ui.h, fontSize: 20 }}>Úkol<span style={{ color: LIME }}>Hub</span></span>
-    </a>
-  );
-}
-
-const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-const fmtDate = (d, lang) => new Date(d).toLocaleDateString(lang === 'uk' ? 'uk-UA' : lang === 'cs' ? 'cs-CZ' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function JobView({ id }) {
   const [lang, setLang] = useState('uk');
@@ -72,10 +51,12 @@ export default function JobView({ id }) {
   const [err, setErr] = useState('');
   const [photo, setPhoto] = useState(0);
   const [note, setNote] = useState('');
+  const [rateFor, setRateFor] = useState(null); // { user_id, rating, text }
+  const loadResponders = async () => { const r = await supabase.rpc('job_responders', { p_job: id }); setResponses(r.data || []); };
   const t = T[lang] || T.uk;
 
   useEffect(() => {
-    try { const l = JSON.parse(window.localStorage.getItem('pracehub_lang') || 'null'); if (T[l]) setLang(l); } catch (e) {}
+    setLang(readLang());
     if (!supabase || !id) { setJob(null); return; }
     (async () => {
       const { data: sess } = await supabase.auth.getSession();
@@ -108,6 +89,14 @@ export default function JobView({ id }) {
     if (error || !data || !data[0]) { setErr(t.err); return; }
     setContact(data[0]);
   }
+  async function saveRating() {
+    if (!rateFor || !rateFor.rating) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('leave_review', { p_job: id, p_worker: rateFor.user_id, p_rating: rateFor.rating, p_text: (rateFor.text || '').trim() || null });
+    setBusy(false);
+    if (error) { setNote(t.err); setTimeout(() => setNote(''), 3000); return; }
+    setRateFor(null); loadResponders();
+  }
   function share() {
     const url = window.location.href;
     if (navigator.share) navigator.share({ title: job?.title, url }).catch(() => {});
@@ -118,7 +107,10 @@ export default function JobView({ id }) {
   const header = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
       <Logo />
-      <a href="/#jobs" style={{ color: MUTED, fontWeight: 700, textDecoration: 'none' }}>{t.back}</a>
+      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+        {uid && <a href="/my" style={{ color: LIME, fontWeight: 700, textDecoration: 'none' }}>{t.my}</a>}
+        <a href="/#jobs" style={{ color: MUTED, fontWeight: 700, textDecoration: 'none' }}>{t.back}</a>
+      </div>
     </div>
   );
 
@@ -145,8 +137,8 @@ export default function JobView({ id }) {
           <div style={{ flex: '999 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div style={{ ...ui.card, display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <span style={{ fontSize: 13, fontWeight: 800, color: INK, background: PAL[job.category % 4], borderRadius: 8, padding: '5px 10px' }}>{t.cats[job.category]}</span>
-                <span style={{ color: MUTED, fontSize: 14 }}>📍 {t.cities[job.city]} · {t.posted} {fmtDate(job.created_at, lang)}</span>
+                <span style={{ fontSize: 13, fontWeight: 800, color: INK, background: PAL[job.category % 4], borderRadius: 8, padding: '5px 10px' }}>{CATS[lang][job.category]}</span>
+                <span style={{ color: MUTED, fontSize: 14 }}>📍 {CITIES[lang][job.city]} · {t.posted} {fmtDate(job.created_at, lang)}</span>
               </div>
               <h1 style={{ ...ui.h, fontSize: 'clamp(24px, 4vw, 36px)', lineHeight: 1.15 }}>{job.title}</h1>
               {photos.length > 0 && (
@@ -218,11 +210,27 @@ export default function JobView({ id }) {
                 <h2 style={{ ...ui.h, fontSize: 18 }}>{t.yourResp} · {responses.length}</h2>
                 {responses.length === 0 && <span style={{ color: MUTED }}>{t.noResp}</span>}
                 {responses.map((r, i) => (
-                  <div key={i} style={{ borderTop: `1px solid ${LINE}`, paddingTop: 10, fontSize: 14, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <b style={{ fontSize: 15 }}>{r.name || '—'}</b>
+                  <div key={r.user_id || i} style={{ borderTop: `1px solid ${LINE}`, paddingTop: 10, fontSize: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {r.user_id ? <a href={`/worker/${r.user_id}`} style={{ fontSize: 15, fontWeight: 800, color: '#fff' }}>{r.name || '—'} ›</a> : <b style={{ fontSize: 15 }}>{r.name || '—'}</b>}
+                    <RatingLine rating={r.rating} count={+r.reviews} words={RW[lang] || RW.uk} />
                     <span>{r.phone && <a href={`tel:${r.phone}`} style={{ color: LIME, fontWeight: 700 }}>{r.phone}</a>}{r.email && <> · <a href={`mailto:${r.email}`} style={{ color: LIME }}>{r.email}</a></>}</span>
                     <span style={{ color: MUTED }}>{fmtDate(r.created_at, lang)}</span>
                     {r.message && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{r.message}</p>}
+                    {rateFor && rateFor.user_id === r.user_id ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: INK, borderRadius: 14, padding: 12 }}>
+                        <StarPicker value={rateFor.rating} onChange={(v) => setRateFor({ ...rateFor, rating: v })} />
+                        <textarea value={rateFor.text} onChange={(e) => setRateFor({ ...rateFor, text: e.target.value })} maxLength={500} placeholder={t.rateTextPh} style={{ ...ui.input, height: 80, padding: 10, resize: 'vertical' }} />
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <button onClick={saveRating} disabled={!rateFor.rating || busy} style={{ ...ui.btn, height: 40, background: LIME, color: INK, opacity: !rateFor.rating || busy ? 0.5 : 1 }}>{t.save}</button>
+                          <button onClick={() => setRateFor(null)} style={{ ...ui.btn, ...ui.ghost, height: 40 }}>{t.cancel}</button>
+                        </div>
+                      </div>
+                    ) : r.user_id ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        {r.my_rating ? <span style={{ fontSize: 13, color: MUTED, display: 'inline-flex', gap: 6, alignItems: 'center' }}>{t.yourRating}: <Stars value={r.my_rating} size={14} /></span> : null}
+                        <button onClick={() => setRateFor({ user_id: r.user_id, rating: r.my_rating || 0, text: r.my_text || '' })} style={{ ...ui.btn, ...ui.ghost, height: 36, fontSize: 13, padding: '0 12px' }}>★ {r.my_rating ? t.rateEdit : t.rate}</button>
+                      </div>
+                    ) : null}
                   </div>
                 ))}
               </div>
