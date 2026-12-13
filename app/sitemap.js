@@ -3,7 +3,10 @@ const SITE = 'https://www.ukolhub.cz';
 export const revalidate = 3600;
 
 export default async function sitemap() {
-  const pages = [{ url: SITE + '/', lastModified: new Date(), changeFrequency: 'daily', priority: 1 }];
+  const pages = [
+    { url: SITE + '/', lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
+    { url: SITE + '/rekonstrukce', lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+  ];
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return pages;

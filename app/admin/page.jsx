@@ -28,6 +28,10 @@ function Stat({ label, value, accent }) {
   );
 }
 
+const RENO_OBJ = { flat: 'Квартира', house: 'Будинок', bathroom: 'Ванна', kitchen: 'Кухня', office: 'Офіс', other: 'Інше' };
+const RENO_STATE = { new: 'Новобудова', old: 'Старий ремонт', shell: 'Голі стіни', partial: 'Частково' };
+const RENO_WHEN = { asap: 'Якнайшвидше', month: 'До місяця', quarter: '1–3 міс.', later: 'Пізніше' };
+
 function JobEditor({ job, onCancel, onSave }) {
   const [f, setF] = useState({ title: job.title, description: job.description, budget: job.budget, per: job.per, category: job.category, city: job.city, status: job.status, address: job.priv?.address || '', phone: job.priv?.phone || '', email: job.priv?.email || '' });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -58,6 +62,7 @@ export default function Admin() {
   const [stats, setStats] = useState({ today: null, week: null, users: null, active: null });
   const [jobs, setJobs] = useState([]);
   const [leads, setLeads] = useState([]);
+  const [reno, setReno] = useState([]);
   const [users, setUsers] = useState([]);
   const [edit, setEdit] = useState(null);
   const [msg, setMsg] = useState('');
@@ -98,6 +103,10 @@ export default function Admin() {
     const { data } = await supabase.from('investor_leads').select('*').order('created_at', { ascending: false }).limit(300);
     setLeads(data || []);
   }, []);
+  const loadReno = useCallback(async () => {
+    const { data } = await supabase.from('renovation_leads').select('*').order('created_at', { ascending: false }).limit(300);
+    setReno(data || []);
+  }, []);
   const loadUsers = useCallback(async () => {
     const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(500);
     setUsers(data || []);
@@ -105,13 +114,13 @@ export default function Admin() {
 
   useEffect(() => {
     if (state !== 'ok') return;
-    loadStats(); loadJobs(); loadLeads(); loadUsers();
+    loadStats(); loadJobs(); loadLeads(); loadReno(); loadUsers();
     const t = setInterval(loadStats, 30000);
     // Listen to the same presence channel the site joins; the admin page itself is not counted
     const ch = supabase.channel('online', { config: { presence: { key: 'admin-' + Math.random().toString(36).slice(2) } } });
     ch.on('presence', { event: 'sync' }, () => setOnline(Object.keys(ch.presenceState()).length)).subscribe();
     return () => { clearInterval(t); supabase.removeChannel(ch); };
-  }, [state, loadStats, loadJobs, loadLeads, loadUsers]);
+  }, [state, loadStats, loadJobs, loadLeads, loadReno, loadUsers]);
 
   const flash = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3500); };
 
@@ -135,6 +144,11 @@ export default function Admin() {
     if (paths.length) await supabase.storage.from('job-photos').remove(paths);
     const r = await supabase.from('jobs').delete().eq('id', job.id);
     if (r.error) flash('Помилка: ' + r.error.message); else { flash('Видалено'); loadJobs(); loadStats(); }
+  }
+  async function delReno(l) {
+    if (!window.confirm(`Видалити заявку на ремонт від ${l.name}?`)) return;
+    const r = await supabase.from('renovation_leads').delete().eq('id', l.id);
+    if (r.error) flash('Помилка: ' + r.error.message); else { flash('Видалено'); loadReno(); }
   }
   async function delLead(l) {
     if (!window.confirm(`Видалити заявку від ${l.name}?`)) return;
@@ -182,6 +196,7 @@ export default function Admin() {
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           {tabBtn('jobs', 'Оголошення', jobs.length)}
+          {tabBtn('reno', '🔨 Ремонт під ключ', reno.length)}
           {tabBtn('leads', 'Заявки інвесторів', leads.length)}
           {tabBtn('users', 'Користувачі', users.length)}
           {msg && <span style={{ marginLeft: 'auto', background: VIO, padding: '8px 14px', borderRadius: 10, fontWeight: 700 }}>{msg}</span>}
@@ -214,6 +229,23 @@ export default function Admin() {
                   </div>
                 </div>
                 {edit === j.id && <JobEditor job={j} onCancel={() => setEdit(null)} onSave={(f) => saveJob(j, f)} />}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'reno' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {reno.length === 0 && <div style={{ ...ui.card, color: MUTED }}>Заявок на ремонт ще немає.</div>}
+            {reno.map((l) => (
+              <div key={l.id} style={{ ...ui.card, display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <b style={{ fontSize: 17 }}>{l.name} · <a href={`tel:${l.phone}`} style={{ color: LIME }}>{l.phone}</a>{l.email ? <> · <a href={`mailto:${l.email}`} style={{ color: LIME }}>{l.email}</a></> : null}</b>
+                  <span style={{ color: MUTED, fontSize: 14 }}>{RENO_OBJ[l.object] || l.object}{l.area ? `, ${l.area} м²` : ''} · {RENO_STATE[l.state] || '—'} · {RENO_WHEN[l.start_when] || '—'} · {l.city || '—'} · {fmt(l.created_at)}</span>
+                  {l.scope?.length > 0 && <span style={{ fontSize: 14 }}>Роботи: {l.scope.join(', ')}</span>}
+                  {l.message && <span style={{ fontSize: 14, whiteSpace: 'pre-wrap', color: '#D9DCEA' }}>{l.message}</span>}
+                </div>
+                <button style={{ ...ui.btn, background: '#3A1C22', color: '#FF8A80' }} onClick={() => delReno(l)}>Видалити</button>
               </div>
             ))}
           </div>

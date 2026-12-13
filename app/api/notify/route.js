@@ -49,6 +49,25 @@ export async function POST(req) {
       Місто: ${esc(CITIES[r.city] || r.city)}<br>Квартир на рік: ${esc(r.flats_per_year)}</p>
       <p style="white-space:pre-wrap">${esc(r.message)}</p>
       <p><a href="${site}/admin">Відкрити адмін-панель</a></p></div>`;
+  } else if (body.table === 'renovation_leads') {
+    const OBJ = { flat: 'Квартира', house: 'Будинок', bathroom: 'Ванна кімната', kitchen: 'Кухня', office: 'Офіс / комерція', other: 'Інше' };
+    const STATE = { new: 'Новобудова', old: 'Старий ремонт', shell: 'Голі стіни', partial: 'Частковий ремонт' };
+    const WHEN = { asap: 'Якнайшвидше', month: 'Протягом місяця', quarter: 'За 1–3 місяці', later: 'Пізніше' };
+    subject = `🔨 Заявка на ремонт: ${OBJ[r.object] || r.object}${r.area ? `, ${r.area} м²` : ''} · ${String(r.name || '').slice(0, 40)}`;
+    html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">
+      <h2 style="margin:0 0 12px">Нова заявка на ремонт під ключ</h2>
+      <p style="font-size:18px"><b>${esc(r.name)}</b><br>
+      📞 <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>${r.email ? `<br>✉️ <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}</p>
+      <table style="border-collapse:collapse;font-size:15px">
+        <tr><td style="padding:4px 14px 4px 0;color:#666">Об'єкт</td><td><b>${esc(OBJ[r.object] || r.object)}</b>${r.area ? `, ${esc(r.area)} м²` : ''}</td></tr>
+        <tr><td style="padding:4px 14px 4px 0;color:#666">Стан</td><td>${esc(STATE[r.state] || r.state || '—')}</td></tr>
+        <tr><td style="padding:4px 14px 4px 0;color:#666">Роботи</td><td>${esc((Array.isArray(r.scope) ? r.scope : []).join(', ') || '—')}</td></tr>
+        <tr><td style="padding:4px 14px 4px 0;color:#666">Коли</td><td>${esc(WHEN[r.start_when] || r.start_when || '—')}</td></tr>
+        <tr><td style="padding:4px 14px 4px 0;color:#666">Де</td><td>${esc(r.city || '—')}</td></tr>
+        <tr><td style="padding:4px 14px 4px 0;color:#666">Мова</td><td>${esc(r.lang || '')}</td></tr>
+      </table>
+      ${r.message ? `<p style="white-space:pre-wrap;background:#f4f5fa;padding:12px;border-radius:8px">${esc(r.message)}</p>` : ''}
+      <p><a href="${site}/admin">Відкрити адмін-панель</a></p></div>`;
   } else if (body.table === 'job_responses') {
     // E-mail to the listing owner, in Ukrainian and Czech
     if (!r.to || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(r.to))) return new Response('no recipient', { status: 200 });

@@ -42,7 +42,7 @@ a{color:#D4FF3A}a:hover{color:#FFFFFF}
 .word{background:linear-gradient(90deg,#D4FF3A,#9CFFB0,#D4FF3A);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:shine 4s linear infinite}
 .flink{transition:color .25s}.flink:hover{color:#D4FF3A!important}
 @supports (animation-timeline: view()){.rv{animation:rise linear both!important;animation-timeline:view()!important;animation-range:entry 0% entry 60%!important}}
-@media (max-width:1240px){.desk{display:none!important}.burger{display:flex!important}}
+@media (max-width:1320px){.desk{display:none!important}.burger{display:flex!important}}
 @media (max-width:700px){.hero-art{display:none!important}}
 
 @media (max-width:480px){.wm{display:none}}
