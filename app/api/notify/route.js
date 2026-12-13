@@ -20,7 +20,7 @@ function safeEqual(a, b) {
 export async function POST(req) {
   const secret = process.env.NOTIFY_SECRET;
   if (!secret || !safeEqual(req.headers.get('x-notify-secret') || '', secret)) return new Response('forbidden', { status: 403 });
-  const key = process.env.RESEND_API_KEY;
+  const key = (process.env.RESEND_API_KEY || '').trim().replace(/^["']|["']$/g, '');
   let to = process.env.ADMIN_EMAIL;
   if (!key || !to) return new Response('not configured', { status: 500 });
 
