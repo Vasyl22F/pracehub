@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { trackVisit } from '../lib/track';
 import { CATS, CITIES, LIME, INK, LINE, MUTED, ui, TopBar, fmtDate, readLang, Stars, RatingLine, RW } from './shared';
 
 const T = {
@@ -15,6 +16,7 @@ export default function WorkerView({ id }) {
   const [list, setList] = useState([]);
   const t = T[lang] || T.uk;
 
+  useEffect(() => { trackVisit(); }, []);
   useEffect(() => {
     setLang(readLang());
     if (!supabase || !id) { setP(null); return; }

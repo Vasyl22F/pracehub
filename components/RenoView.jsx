@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { trackVisit } from '../lib/track';
 import { LIME, VIO, INK, CARD, LINE, MUTED, ui, Logo, readLang } from './shared';
 
 const PHONE = '+420 776 285 232';
@@ -311,7 +312,7 @@ export default function RenoView() {
   const [lang, setLang] = useState('uk');
   const [faq, setFaq] = useState(0);
   const t = T[lang] || T.uk;
-  useEffect(() => { setLang(readLang()); }, []);
+  useEffect(() => { setLang(readLang()); trackVisit(); }, []);
   const go = () => document.getElementById('kalkulacka')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const tel = 'tel:' + PHONE.replace(/\s/g, '');
   const marquee = [...t.svc, ...t.svc];

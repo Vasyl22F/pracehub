@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { trackVisit } from '../lib/track';
 
 import { CATS, CITIES, LIME, INK, CARD, LINE, MUTED, PAL, ui, Logo, fmt, fmtDate, readLang, Stars, StarPicker, RatingLine, RW } from './shared';
 
@@ -55,6 +56,7 @@ export default function JobView({ id }) {
   const loadResponders = async () => { const r = await supabase.rpc('job_responders', { p_job: id }); setResponses(r.data || []); };
   const t = T[lang] || T.uk;
 
+  useEffect(() => { trackVisit(); }, []);
   useEffect(() => {
     setLang(readLang());
     if (!supabase || !id) { setJob(null); return; }
