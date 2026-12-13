@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { LIME, VIO, INK, CARD, LINE, MUTED, ui, Logo, readLang } from './shared';
 
-const PHONE = '+420 777 860 189';
+const PHONE = '+420 776 285 232';
 
 const T = {
   uk: {
