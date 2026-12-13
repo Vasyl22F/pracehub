@@ -93,5 +93,8 @@ export async function POST(req) {
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: process.env.NOTIFY_FROM || 'ÚkolHub <onboarding@resend.dev>', to: [to], subject, html }),
   });
-  return new Response(res.ok ? 'sent' : 'send failed', { status: res.ok ? 200 : 502 });
+  if (res.ok) return new Response('sent', { status: 200 });
+  // Resend's own error text (no secrets in it) is stored in Supabase net._http_response for debugging
+  const why = (await res.text().catch(() => '')).slice(0, 300);
+  return new Response(`send failed ${res.status}: ${why}`, { status: 502 });
 }
