@@ -571,20 +571,6 @@ class Home extends React.Component {
 </div>
 </section>
 {/* PROS */}
-<section id="reno" style={css(`padding: 8px 24px 56px`)}>
-<a href="/rekonstrukce" className="rv" style={css(`max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; border-radius: 32px; overflow: hidden; text-decoration: none; color: #FFFFFF; background: #151827; border: 1px solid #262A40; box-shadow: 0 40px 100px rgba(123,97,255,.18)`)}>
-<div style={css(`flex: 1 1 380px; padding: clamp(26px, 4vw, 48px); display: flex; flex-direction: column; gap: 18px; justify-content: center`)}>
-<span style={css(`align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 99px; border: 1px solid #333852; font: 800 13px var(--font-manrope), sans-serif`)}><span style={css(`width: 8px; height: 8px; border-radius: 50%; background: #D4FF3A; box-shadow: 0 0 12px #D4FF3A`)}></span>{V.x.renoK}</span>
-<h2 style={css(`margin: 0; font-family: var(--font-unbounded), sans-serif; font-weight: 800; font-size: clamp(28px, 3.4vw, 44px); letter-spacing: -1px; line-height: 1.08`)}>{V.x.renoT}</h2>
-<p style={css(`margin: 0; color: #C9CDE0; font-size: 17px; line-height: 1.6; max-width: 520px`)}>{V.x.renoS}</p>
-<span style={css(`align-self: flex-start; height: 56px; padding: 0 26px; border-radius: 16px; background: #D4FF3A; color: #0B0D17; font: 800 16px var(--font-manrope), sans-serif; display: inline-flex; align-items: center; gap: 8px`)}>{V.x.renoCta} →</span>
-</div>
-<div style={css(`flex: 1 1 360px; min-height: 340px; display: flex; position: relative`)}>
-<div style={css(`flex: 1; position: relative`)}><img src="/reno/bath-before.jpg" alt={V.x.renoB} loading="lazy" style={css(`position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover`)} /><span style={css(`position: absolute; left: 12px; top: 12px; background: #0B0D17; color: #FFFFFF; font: 800 13px var(--font-unbounded), sans-serif; padding: 7px 12px; border-radius: 10px`)}>{V.x.renoB}</span></div>
-<div style={css(`flex: 1; position: relative; border-left: 4px solid #FFFFFF`)}><img src="/reno/bath-after.jpg" alt={V.x.renoA} loading="lazy" style={css(`position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover`)} /><span style={css(`position: absolute; right: 12px; top: 12px; background: #D4FF3A; color: #0B0D17; font: 800 13px var(--font-unbounded), sans-serif; padding: 7px 12px; border-radius: 10px`)}>{V.x.renoA}</span></div>
-</div>
-</a>
-</section>
 <section id="pros" style={css(`padding: 24px 24px 56px`)}>
 <div style={css(`max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px`)}>
 <h2 className="rv" style={css(`margin: 0; font-family: var(--font-unbounded), sans-serif; font-weight: 800; font-size: clamp(30px, 3.4vw, 44px); letter-spacing: -1px`)}>{V.t.proT}</h2>
