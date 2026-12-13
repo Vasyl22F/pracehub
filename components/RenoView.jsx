@@ -7,9 +7,9 @@ const PHONE = '+420 777 860 189';
 
 const T = {
   uk: {
-    back: '← На головну', kicker: 'Бригада ÚkolHub', h1a: 'Ремонт', h1b: 'під ключ.', h1c: 'Без нервів.',
+    back: '← На головну', kicker: 'Бригада Proficomplet', partner: '🤝 ÚkolHub співпрацює з будівельною бригадою Proficomplet. Ремонти на цій сторінці виконує Proficomplet.', h1a: 'Ремонт', h1b: 'під ключ.', h1c: 'Без нервів.',
     sub: 'Одна бригада робить усе: від демонтажу до прибирання. Ми самі привеземо матеріал, вивеземо сміття і щодня надсилатимемо фото, як іде робота.',
-    cta: 'Отримати кошторис', call: 'Подзвонити', drag: 'Потягніть повзунок', before: 'ДО', after: 'ПІСЛЯ', pairs: ['Перепланування', 'Ванна', 'Кімната', 'Коридор', 'Електрощит'], galT: 'Наші роботи', galS: 'Реальні фото з наших об’єктів', real: 'Реальні фото нашої бригади',
+    cta: 'Отримати кошторис', call: 'Подзвонити', drag: 'Потягніть повзунок', before: 'ДО', after: 'ПІСЛЯ', pairs: ['Перепланування', 'Ванна', 'Кімната', 'Коридор', 'Електрощит'], galT: 'Наші роботи', galS: 'Реальні фото з наших об’єктів', real: 'Реальні фото бригади Proficomplet',
     perks: [['🧱', 'Усе в одних руках', 'Демонтаж, електрика, сантехніка, плитка, оздоблення'], ['🚚', 'Матеріал і сміття', 'Купуємо й привозимо матеріал, вивозимо будівельне сміття'], ['📸', 'Фотозвіти', 'Бачите прогрес, навіть якщо ви не в Чехії'], ['📝', 'Чесний договір', 'Обсяг, ціна, строки й етапи оплати письмово']],
     svcT: 'Що ми робимо', svcS: 'Беремо окремі роботи або весь ремонт під ключ',
     svc: [['🔨', 'Демонтаж'], ['⚡', 'Електрика'], ['🚿', 'Сантехніка'], ['🧱', 'Плитка'], ['📐', 'Гіпсокартон'], ['🖌️', 'Шпаклівка й фарбування'], ['🪵', 'Підлоги'], ['🛁', 'Ванні під ключ'], ['🍳', 'Монтаж кухонь'], ['🚪', 'Двері й вікна'], ['🚚', 'Доставка матеріалу'], ['🗑️', 'Вивіз сміття й прибирання']],
@@ -27,9 +27,9 @@ const T = {
     sticky: 'Отримати кошторис',
   },
   cs: {
-    back: '← Na hlavní stránku', kicker: 'Parta ÚkolHub', h1a: 'Rekonstrukce', h1b: 'na klíč.', h1c: 'Bez starostí.',
+    back: '← Na hlavní stránku', kicker: 'Parta Proficomplet', partner: '🤝 ÚkolHub spolupracuje se stavební partou Proficomplet. Rekonstrukce na této stránce provádí Proficomplet.', h1a: 'Rekonstrukce', h1b: 'na klíč.', h1c: 'Bez starostí.',
     sub: 'Jedna parta udělá všechno: od bourání po úklid. Sami dovezeme materiál, odvezeme suť a každý den vám pošleme fotky, jak práce postupuje.',
-    cta: 'Chci rozpočet', call: 'Zavolat', drag: 'Posuňte jezdec', before: 'PŘED', after: 'PO', pairs: ['Nová dispozice', 'Koupelna', 'Pokoj', 'Chodba', 'Rozvaděč'], galT: 'Naše práce', galS: 'Skutečné fotky z našich zakázek', real: 'Skutečné fotky naší party',
+    cta: 'Chci rozpočet', call: 'Zavolat', drag: 'Posuňte jezdec', before: 'PŘED', after: 'PO', pairs: ['Nová dispozice', 'Koupelna', 'Pokoj', 'Chodba', 'Rozvaděč'], galT: 'Naše práce', galS: 'Skutečné fotky z našich zakázek', real: 'Skutečné fotky party Proficomplet',
     perks: [['🧱', 'Vše v jedněch rukou', 'Bourání, elektro, voda, obklady, dokončovací práce'], ['🚚', 'Materiál a suť', 'Nakoupíme a dovezeme materiál, odvezeme stavební suť'], ['📸', 'Fotoreporty', 'Vidíte postup, i když nejste v Česku'], ['📝', 'Férová smlouva', 'Rozsah, cena, termíny a platby písemně']],
     svcT: 'Co děláme', svcS: 'Jednotlivé práce i kompletní rekonstrukce na klíč',
     svc: [['🔨', 'Bourací práce'], ['⚡', 'Elektroinstalace'], ['🚿', 'Voda a odpady'], ['🧱', 'Obklady a dlažby'], ['📐', 'Sádrokarton'], ['🖌️', 'Stěrky a malování'], ['🪵', 'Podlahy'], ['🛁', 'Koupelny na klíč'], ['🍳', 'Montáž kuchyní'], ['🚪', 'Dveře a okna'], ['🚚', 'Dovoz materiálu'], ['🗑️', 'Odvoz suti a úklid']],
@@ -47,9 +47,9 @@ const T = {
     sticky: 'Chci rozpočet',
   },
   en: {
-    back: '← Home', kicker: 'The ÚkolHub crew', h1a: 'Turnkey', h1b: 'renovation.', h1c: 'Zero stress.',
+    back: '← Home', kicker: 'The Proficomplet crew', partner: '🤝 ÚkolHub partners with the Proficomplet construction crew. All renovations on this page are carried out by Proficomplet.', h1a: 'Turnkey', h1b: 'renovation.', h1c: 'Zero stress.',
     sub: 'One crew does it all, from demolition to the final clean. We bring the materials, take away the waste and send you photos of the progress every day.',
-    cta: 'Get an estimate', call: 'Call us', drag: 'Drag the slider', before: 'BEFORE', after: 'AFTER', pairs: ['New layout', 'Bathroom', 'Room', 'Hallway', 'Fuse box'], galT: 'Our work', galS: 'Real photos from our projects', real: 'Real photos of our crew’s work',
+    cta: 'Get an estimate', call: 'Call us', drag: 'Drag the slider', before: 'BEFORE', after: 'AFTER', pairs: ['New layout', 'Bathroom', 'Room', 'Hallway', 'Fuse box'], galT: 'Our work', galS: 'Real photos from our projects', real: 'Real photos of Proficomplet’s work',
     perks: [['🧱', 'All in one hands', 'Demolition, electrics, plumbing, tiling, finishing'], ['🚚', 'Materials & waste', 'We buy and deliver materials, remove construction waste'], ['📸', 'Photo reports', 'See the progress even if you are abroad'], ['📝', 'Fair contract', 'Scope, price, deadlines and payments in writing']],
     svcT: 'What we do', svcS: 'Single jobs or a full turnkey renovation',
     svc: [['🔨', 'Demolition'], ['⚡', 'Electrics'], ['🚿', 'Plumbing'], ['🧱', 'Tiling'], ['📐', 'Drywall'], ['🖌️', 'Plastering & painting'], ['🪵', 'Floors'], ['🛁', 'Turnkey bathrooms'], ['🍳', 'Kitchen fitting'], ['🚪', 'Doors & windows'], ['🚚', 'Material delivery'], ['🗑️', 'Waste removal & cleaning']],
@@ -341,6 +341,7 @@ export default function RenoView() {
               {t.h1a}<br /><span className="rv-grad">{t.h1b}</span><br />{t.h1c}
             </h1>
             <p className="rv-in" style={{ margin: 0, fontSize: 'clamp(16px, 2vw, 19px)', lineHeight: 1.6, color: '#C9CDE0', maxWidth: 540, animationDelay: '.16s' }}>{t.sub}</p>
+            <p className="rv-in" style={{ margin: 0, maxWidth: 540, padding: '12px 16px', borderRadius: 14, background: 'rgba(212,255,58,.08)', border: '1px solid rgba(212,255,58,.3)', color: '#E6F7A8', fontSize: 14, fontWeight: 700, lineHeight: 1.5, animationDelay: '.2s' }}>{t.partner}</p>
             <div className="rv-in" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', animationDelay: '.24s' }}>
               <button onClick={go} className="rv-cta" style={{ ...ui.btn, height: 58, padding: '0 28px', fontSize: 17, background: LIME, color: INK }}>{t.cta} →</button>
               <a href={tel} style={{ ...ui.btn, ...ui.ghost, height: 58, padding: '0 24px', fontSize: 17 }}>📞 {t.call}</a>
