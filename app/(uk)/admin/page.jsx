@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from 'lib/supabase';
+import PostsTab from 'components/PostsTab';
 
 const CATS = ['Будівництво', 'Ремонт', 'Прибирання', 'Склад', 'Доставка', 'Переїзди', 'Догляд', 'IT та дизайн'];
 const CITIES = ['Прага', 'Брно', 'Острава', 'Пльзень', 'Ліберець', 'Інше місто'];
@@ -199,9 +200,11 @@ export default function Admin() {
           {tabBtn('reno', '🔨 Ремонт під ключ', reno.length)}
           {tabBtn('leads', 'Заявки інвесторів', leads.length)}
           {tabBtn('users', 'Користувачі', users.length)}
+          {tabBtn('posts', 'Пости для груп')}
           {msg && <span style={{ marginLeft: 'auto', background: VIO, padding: '8px 14px', borderRadius: 10, fontWeight: 700 }}>{msg}</span>}
         </div>
 
+        {tab === 'posts' && <PostsTab />}
         {tab === 'jobs' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input style={{ ...ui.input, maxWidth: 420 }} placeholder="Пошук за назвою, описом, телефоном…" value={q} onChange={(e) => setQ(e.target.value)} />

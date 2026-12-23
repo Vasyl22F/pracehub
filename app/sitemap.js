@@ -11,5 +11,5 @@ export default async function sitemap() {
   ];
   const pages = paths.flatMap((path) => LANGS.map((lang) => ({ url: SITE + path(lang) })));
   const jobs = await fetchJobs('select=id,created_at&order=created_at.desc&limit=5000', 3600);
-  return [...pages, ...jobs.map((j) => ({ url: `${SITE}/job/${j.id}`, lastModified: new Date(j.created_at) }))];
+  return [...pages, { url: `${SITE}/uk/vakance` }, ...jobs.map((j) => ({ url: `${SITE}/job/${j.id}`, lastModified: new Date(j.created_at) }))];
 }
