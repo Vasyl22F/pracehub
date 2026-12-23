@@ -2,6 +2,7 @@
 import React from 'react';
 import { supabase } from '../lib/supabase';
 import { css } from '../lib/css';
+import { SERVICES, CITY, LABELS, homePath, renoPath } from '../lib/seo/pages';
 
 const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_AUTH === '1';
 
@@ -169,9 +170,9 @@ const PAL = ['#D4FF3A', '#B9A8FF', '#FFB4A2', '#8FE3FF'];
 const EMPTY = { name: '', email: '', phone: '+420 ', city: '0', pw: '', ico: '', rtw: '0', terms: false, adult: false, right: false, news: false, code: '' };
 
 class Home extends React.Component {
-  constructor(p) { super(p); this.state = { busy: false, authError: '', pError: '', invError: '', emailSent: false, photoFiles: [], loader: 'on', lang: 'uk', word: 0, faq: 0, invest: false, inv: { name: '', email: '', phone: '', city: '0', count: 0, msg: '', ok: false }, invTried: false, invSent: false, user: null, pendingPost: false, post: null, pf: { ...PF0 }, photos: [], pTried: false, myJobs: [], query: '', cityQ: '-1', applied: { q: '', city: -1 }, info: null, forgotSent: false, resent: false, loginTried: false, active: 1, hover: null, mega: false, mobile: false, cat: null, auth: false, step: 0, role: null, tried: false, codeTried: false, legal: 0, svc: [], pwShow: false, form: { ...EMPTY } }; }
-  componentDidMount() { const sl = STORE.get('lang'); if (sl && L[sl]) this.setState({ lang: sl }); this.initBackend(); this.readAuthParams(); this.lt1 = setTimeout(() => this.setState({ loader: "out" }), 2300); this.lt2 = setTimeout(() => this.setState({ loader: 'off' }), 2950); }
-  componentDidUpdate(pp, ps) { if (ps.lang !== this.state.lang) STORE.set('lang', this.state.lang); }
+  constructor(p) { super(p); this.state = { busy: false, authError: '', pError: '', invError: '', emailSent: false, photoFiles: [], loader: 'on', lang: p.initialLang || 'uk', word: 0, faq: 0, invest: false, inv: { name: '', email: '', phone: '', city: '0', count: 0, msg: '', ok: false }, invTried: false, invSent: false, user: null, pendingPost: false, post: null, pf: { ...PF0 }, photos: [], pTried: false, myJobs: [], query: '', cityQ: '-1', applied: { q: '', city: -1 }, info: null, forgotSent: false, resent: false, loginTried: false, active: 1, hover: null, mega: false, mobile: false, cat: null, auth: false, step: 0, role: null, tried: false, codeTried: false, legal: 0, svc: [], pwShow: false, form: { ...EMPTY } }; }
+  componentDidMount() { const sl = STORE.get('lang'); if (this.props.initialLang) { if (!sl) STORE.set('lang', this.state.lang); } else if (sl && L[sl]) this.setState({ lang: sl }); this.initBackend(); this.readAuthParams(); this.lt1 = setTimeout(() => this.setState({ loader: "out" }), 2300); this.lt2 = setTimeout(() => this.setState({ loader: 'off' }), 2950); }
+  componentDidUpdate(pp, ps) { if (ps.lang !== this.state.lang) { STORE.set('lang', this.state.lang); document.documentElement.lang = this.state.lang; } }
   async initBackend() {
     if (!supabase) return;
     const { data } = await supabase.auth.getSession();
@@ -203,7 +204,7 @@ class Home extends React.Component {
       if (nx && (/^\/job\/[0-9a-f-]{36}$/.test(nx) || nx === '/my')) this.nextUrl = nx;
       if (q.get('post') === '1') this.wantPost = true;
       if (a === 'login') this.open(null, 'login'); else if (a === 'worker') this.open('worker'); else if (a === 'signup') this.open(null);
-      if (a || nx || this.wantPost) window.history.replaceState(null, '', '/');
+      if (a || nx || this.wantPost) window.history.replaceState(null, '', window.location.pathname);
     } catch (e) {}
   }
   setUserFromSession(session) {
@@ -310,7 +311,7 @@ class Home extends React.Component {
     const jobsList = JOBS.map((j, i) => ({ j, i })).filter(x => KEEP.includes(x.i) && (s.cat === null || x.j[0] === s.cat) && (s.applied.city < 0 || x.j[1] === s.applied.city) && (!s.applied.q || t.jobs[x.i].toLowerCase().includes(s.applied.q) || t.cats[x.j[0]][0].toLowerCase().includes(s.applied.q)));
     return {
       t, noJobs: jobsList.length + mine.length === 0,
-            langs: Object.keys(L).map(k => ({ lc: L[k].lc, name: L[k].name, on: s.lang === k, fg: s.lang === k ? '#FFFFFF' : '#A9AEC4', pick: () => this.setState({ lang: k }) })),
+            langs: Object.keys(L).map(k => ({ lc: L[k].lc, name: L[k].name, on: s.lang === k, fg: s.lang === k ? '#FFFFFF' : '#A9AEC4', pick: () => { this.setState({ lang: k }); window.history.replaceState(null, '', homePath(k)); } })),
       langX: Object.keys(L).indexOf(s.lang) * 46,
       slotY: (s.word % 6) * 1.15,
       popular: [1, 2, 5, 3].map(i => ({ name: t.cats[i][0], pick: () => { this.setState({ cat: i }); go('jobs'); } })),
@@ -318,6 +319,11 @@ class Home extends React.Component {
       indX: shown * 104,
       leaveNav: () => this.setState({ hover: null }),
       navItems: t.nav.map((lab, i) => ({ label: lab, hasMenu: i === 0, rot: s.mega && i === 0 ? 180 : 0, color: shown === i ? '#0B0D17' : '#C9CDE0', enter: () => this.setState({ hover: i }), click: () => { if (i === 0) this.setState({ mega: !s.mega }); else { this.setState({ active: i, mega: false }); go(SEC[i]); } } })),
+      renoHref: renoPath(s.lang),
+      seoLinks: [
+        { title: LABELS[s.lang].services, links: [...Object.keys(SERVICES).map(k => ({ href: `/${s.lang}/${k}`, label: LABELS[s.lang][k] })), { href: renoPath(s.lang), label: LABELS[s.lang].rekonstrukce }] },
+        { title: LABELS[s.lang].cities, links: Object.keys(CITY).map(k => ({ href: `/${s.lang}/${k}`, label: LABELS[s.lang][k] })) },
+      ],
       megaOpen: s.mega,
       cats: t.cats.map((c, i) => ({ name: c[0], hint: c[1], icon: ICONS[i], color: PAL[i % 4], num: String(i + 1).padStart(2, '0'), delay: (i * 45) + 'ms', pick: () => { this.setState({ cat: i, mega: false, active: 1 }); go('jobs'); } })),
       mobileOpen: s.mobile, toggleMobile: () => this.setState({ mobile: !s.mobile }),
@@ -437,7 +443,7 @@ class Home extends React.Component {
 <div className="ind" aria-hidden="true" style={css(`position: absolute; top: 4px; left: 4px; width: 46px; height: 38px; border-radius: 10px; background: #7B61FF; transform: translateX(${V.langX}px)`)}></div>
 {(V.langs || []).map((l, $index) => (<React.Fragment key={$index}><button className="lng" onClick={l.pick} aria-pressed={l.on} title={l.name} style={css(`position: relative; width: 46px; height: 38px; border: 0; background: transparent; color: ${l.fg}; font: 800 13px var(--font-manrope), sans-serif; cursor: pointer`)}>{l.lc}</button></React.Fragment>))}
 </div>
-<a className="desk" href="/rekonstrukce" style={css(`height: 46px; padding: 0 12px; border-radius: 12px; background: linear-gradient(90deg,#D4FF3A,#B9ADFF,#7B61FF,#D4FF3A); background-size: 200% 100%; animation: shine 4s linear infinite; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; text-decoration: none; display: flex; align-items: center; gap: 7px; white-space: nowrap; box-shadow: 0 8px 24px rgba(123,97,255,.35)`)}>🔨 {V.x.reno}</a><button className="desk cta" onClick={V.openInvest} style={css(`height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #D4FF3A; background: transparent; color: #D4FF3A; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 7px`)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>{V.t.invBtn}</button>
+<a className="desk" href={V.renoHref} style={css(`height: 46px; padding: 0 12px; border-radius: 12px; background: linear-gradient(90deg,#D4FF3A,#B9ADFF,#7B61FF,#D4FF3A); background-size: 200% 100%; animation: shine 4s linear infinite; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; text-decoration: none; display: flex; align-items: center; gap: 7px; white-space: nowrap; box-shadow: 0 8px 24px rgba(123,97,255,.35)`)}>🔨 {V.x.reno}</a><button className="desk cta" onClick={V.openInvest} style={css(`height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #D4FF3A; background: transparent; color: #D4FF3A; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 7px`)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>{V.t.invBtn}</button>
 {V.noUser ? (<><button className="desk" onClick={V.openLogin} style={css(`height: 46px; padding: 0 16px; border-radius: 12px; border: 1px solid #333852; background: transparent; font: 700 14px var(--font-manrope), sans-serif; color: #FFFFFF; cursor: pointer`)}>{V.t.login}</button></>) : null}
 {V.hasUser ? (<><div className="desk" onMouseLeave={V.closeUserMenu} style={css(`position: relative`)}><button onClick={V.toggleUserMenu} aria-expanded={V.userMenu} style={css(`height: 46px; padding: 0 12px 0 6px; border-radius: 12px; border: 1px solid #333852; background: transparent; font: 700 14px var(--font-manrope), sans-serif; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; gap: 8px; animation: pop .4s both`)}><span style={css(`width: 34px; height: 34px; border-radius: 10px; background: #D4FF3A; color: #0B0D17; display: flex; align-items: center; justify-content: center; font: 800 14px var(--font-unbounded), sans-serif`)}>{V.userIni}</span><span style={css(`max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`)}>{V.userFirst}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
 {V.userMenu ? (<div style={css(`position: absolute; right: 0; top: 52px; min-width: 240px; background: #FFFFFF; color: #0B0D17; border-radius: 16px; padding: 8px; box-shadow: 0 24px 60px rgba(0,0,0,.45); z-index: 60; animation: drop .25s both; display: flex; flex-direction: column`)}><div style={css(`padding: 10px 12px 12px; border-bottom: 1px solid #E6E8F0; margin-bottom: 6px`)}><div style={css(`font: 800 15px var(--font-manrope), sans-serif`)}>{V.userName}</div><div style={css(`font: 500 13px var(--font-manrope), sans-serif; color: #5B6078; overflow: hidden; text-overflow: ellipsis`)}>{V.userEmail}</div></div>
@@ -471,7 +477,7 @@ class Home extends React.Component {
 {(V.mobItems || []).map((m, $index) => (<React.Fragment key={$index}>
 <button onClick={m.go} style={css(`animation: rise .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: ${m.delay}; color: #FFFFFF; background: transparent; border: 0; border-bottom: 2px solid rgba(255,255,255,.25); text-align: left; cursor: pointer; font-family: var(--font-unbounded), sans-serif; font-weight: 800; font-size: 34px; padding: 14px 0; display: flex; justify-content: space-between; align-items: center`)}>{m.label}<span style={css(`font-size: 14px; color: #D4FF3A`)}>{m.num}</span></button>
 </React.Fragment>))}
-<a href="/rekonstrukce" style={css(`margin-top: 16px; height: 56px; border-radius: 16px; background: linear-gradient(90deg,#D4FF3A,#B9ADFF,#7B61FF,#D4FF3A); background-size: 200% 100%; animation: shine 4s linear infinite; color: #0B0D17; font: 800 16px var(--font-manrope), sans-serif; display: flex; align-items: center; justify-content: center; text-decoration: none`)}>🔨 {V.x.renoLong} →</a><button onClick={V.openInvest} style={css(`height: 56px; border-radius: 16px; border: 2px solid #D4FF3A; background: #D4FF3A; color: #0B0D17; font: 800 16px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.invBtn} →</button>
+<a href={V.renoHref} style={css(`margin-top: 16px; height: 56px; border-radius: 16px; background: linear-gradient(90deg,#D4FF3A,#B9ADFF,#7B61FF,#D4FF3A); background-size: 200% 100%; animation: shine 4s linear infinite; color: #0B0D17; font: 800 16px var(--font-manrope), sans-serif; display: flex; align-items: center; justify-content: center; text-decoration: none`)}>🔨 {V.x.renoLong} →</a><button onClick={V.openInvest} style={css(`height: 56px; border-radius: 16px; border: 2px solid #D4FF3A; background: #D4FF3A; color: #0B0D17; font: 800 16px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.invBtn} →</button>
 {V.noUser ? (<button onClick={V.openLogin} style={css(`height: 56px; border-radius: 16px; border: 2px solid #FFFFFF; background: transparent; color: #FFFFFF; font: 700 16px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.login} / {V.t.regTitle}</button>) : (<><div style={css(`display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; border: 2px solid rgba(255,255,255,.35); color: #FFFFFF`)}><span style={css(`width: 40px; height: 40px; border-radius: 12px; background: #D4FF3A; color: #0B0D17; display: flex; align-items: center; justify-content: center; font: 800 16px var(--font-unbounded), sans-serif; flex: none`)}>{V.userIni}</span><span style={css(`display: flex; flex-direction: column; min-width: 0; flex: 1`)}><b style={css(`font: 800 16px var(--font-manrope), sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`)}>{V.userName}</b><span style={css(`font: 500 13px var(--font-manrope), sans-serif; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`)}>{V.userEmail}</span></span><button onClick={V.logout} style={css(`border: 0; background: transparent; color: #FFFFFF; font: 700 14px var(--font-manrope), sans-serif; text-decoration: underline; cursor: pointer; flex: none`)}>{V.t.logout}</button></div><a href="/my" style={css(`height: 56px; border-radius: 16px; background: #D4FF3A; color: #0B0D17; font: 800 16px var(--font-manrope), sans-serif; display: flex; align-items: center; justify-content: center; text-decoration: none`)}>{V.x.my}</a>{V.isAdmin ? (<a href="/admin" style={css(`height: 56px; border-radius: 16px; border: 2px solid #FFFFFF; color: #FFFFFF; font: 700 16px var(--font-manrope), sans-serif; display: flex; align-items: center; justify-content: center; text-decoration: none`)}>{V.x.admin}</a>) : null}</>)}
 <button onClick={V.openCustomer} style={css(`height: 56px; border-radius: 16px; border: 0; background: #0B0D17; color: #D4FF3A; font: 700 16px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.post}</button>
 </div>
@@ -706,6 +712,10 @@ class Home extends React.Component {
 <span style={css(`color: #A9AEC4; line-height: 1.6; font-size: 15px`)}>{V.t.footTag}</span>
 <button onClick={V.openCustomer} className="cta" style={css(`align-self: flex-start; height: 46px; padding: 0 18px; border-radius: 12px; border: 0; background: #D4FF3A; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.post}</button>
 </div>
+{V.seoLinks.map((col) => (<nav key={col.title} aria-label={col.title} style={css(`flex: 1 1 160px; display: flex; flex-direction: column; gap: 4px`)}>
+<span style={css(`font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #6B7186; margin-bottom: 6px`)}>{col.title}</span>
+{col.links.map((a) => (<a key={a.href} className="flink" href={a.href} style={css(`color: #C9CDE0; font: 600 15px var(--font-manrope), sans-serif; text-decoration: none; padding: 6px 0`)}>{a.label}</a>))}
+</nav>))}
 <div style={css(`flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px`)}>
 <span style={css(`font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #6B7186; margin-bottom: 6px`)}>{V.t.footInfo}</span>
 {(V.footLinks || []).map((fl, $index) => (<React.Fragment key={$index}><button className="flink" onClick={fl.open} style={css(`align-self: flex-start; border: 0; background: transparent; color: #C9CDE0; font: 600 15px var(--font-manrope), sans-serif; cursor: pointer; padding: 6px 0; text-align: left`)}>{fl.label}</button></React.Fragment>))}

@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { trackVisit } from '../lib/track';
-import { LIME, VIO, INK, CARD, LINE, MUTED, ui, Logo, readLang } from './shared';
+import { homePath, renoPath } from '../lib/seo/pages';
+import { LIME, VIO, INK, CARD, LINE, MUTED, ui, Logo, LangLinks, rememberLang } from './shared';
 
 const PHONE = '+420 776 285 232';
 
@@ -202,7 +203,7 @@ function Configurator({ t, lang }) {
       </div>
       <h3 style={{ ...ui.h, fontSize: 28 }}>{t.doneT}</h3>
       <p style={{ margin: 0, color: MUTED, fontSize: 17, maxWidth: 440, lineHeight: 1.5 }}>{t.doneS}</p>
-      <a href="/" style={{ ...ui.btn, ...ui.ghost }}>{t.again}</a>
+      <a href={homePath(lang)} style={{ ...ui.btn, ...ui.ghost }}>{t.again}</a>
     </div>
   );
 
@@ -308,11 +309,10 @@ function Gallery({ t }) {
   );
 }
 
-export default function RenoView() {
-  const [lang, setLang] = useState('uk');
+export default function RenoView({ lang = 'cs' }) {
   const [faq, setFaq] = useState(0);
   const t = T[lang] || T.uk;
-  useEffect(() => { setLang(readLang()); trackVisit(); }, []);
+  useEffect(() => { rememberLang(lang); trackVisit(); }, [lang]);
   const go = () => document.getElementById('kalkulacka')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const tel = 'tel:' + PHONE.replace(/\s/g, '');
   const marquee = [...t.svc, ...t.svc];
@@ -325,10 +325,11 @@ export default function RenoView() {
 
       <div style={{ ...ui.wrap, padding: '20px 16px 0', position: 'relative' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <Logo />
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+          <Logo href={homePath(lang)} />
+          <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+            <LangLinks lang={lang} paths={{ uk: renoPath('uk'), cs: renoPath('cs'), en: renoPath('en') }} />
             <a href={tel} style={{ color: '#fff', fontWeight: 800, textDecoration: 'none' }}>📞 <span style={{ whiteSpace: 'nowrap' }}>{PHONE}</span></a>
-            <a href="/" style={{ color: MUTED, fontWeight: 700, textDecoration: 'none' }}>{t.back}</a>
+            <a href={homePath(lang)} style={{ color: MUTED, fontWeight: 700, textDecoration: 'none' }}>{t.back}</a>
           </div>
         </div>
 
@@ -338,7 +339,7 @@ export default function RenoView() {
             <span className="rv-in" style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderRadius: 99, border: `1px solid ${LINE}`, background: 'rgba(255,255,255,.04)', fontWeight: 800, fontSize: 14 }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: LIME, boxShadow: `0 0 12px ${LIME}` }} /> {t.kicker}
             </span>
-            <h1 className="rv-in" style={{ ...ui.h, fontSize: 'clamp(40px, 7vw, 82px)', lineHeight: 1.02, letterSpacing: '-.03em', animationDelay: '.08s' }}>
+            <h1 className="rv-in" style={{ ...ui.h, fontSize: lang === 'uk' ? 'clamp(40px, 7vw, 82px)' : 'clamp(36px, 5.2vw, 58px)', lineHeight: 1.02, letterSpacing: '-.03em', animationDelay: '.08s' }}>
               {t.h1a}<br /><span className="rv-grad">{t.h1b}</span><br />{t.h1c}
             </h1>
             <p className="rv-in" style={{ margin: 0, fontSize: 'clamp(16px, 2vw, 19px)', lineHeight: 1.6, color: '#C9CDE0', maxWidth: 540, animationDelay: '.16s' }}>{t.sub}</p>

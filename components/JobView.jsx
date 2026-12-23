@@ -41,9 +41,9 @@ const T = {
   },
 };
 
-export default function JobView({ id }) {
+export default function JobView({ id, initial }) {
   const [lang, setLang] = useState('uk');
-  const [job, setJob] = useState(undefined); // undefined = loading, null = not found
+  const [job, setJob] = useState(initial || undefined); // undefined = loading, null = not found
   const [uid, setUid] = useState(null);
   const [contact, setContact] = useState(null);
   const [responses, setResponses] = useState([]);

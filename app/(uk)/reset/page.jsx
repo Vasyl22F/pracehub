@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { supabase } from 'lib/supabase';
 
 const T = {
   uk: { title: 'Новий пароль', label: 'Введіть новий пароль (мінімум 8 символів, велика літера і цифра)', save: 'Зберегти', ok: 'Пароль змінено. Можна повертатися на сайт.', back: '← На головну', err: 'Не вдалося змінити пароль. Відкрийте посилання з листа ще раз.' },
