@@ -1,4 +1,4 @@
-import MyView from '../../components/MyView';
+import MyView from 'components/MyView';
 
 export const metadata = { title: 'Мій кабінет · ÚkolHub', robots: { index: false, follow: false } };
 
