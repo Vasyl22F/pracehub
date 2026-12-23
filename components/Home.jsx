@@ -1,5 +1,8 @@
 'use client';
 import React from 'react';
+import { trackVisit as recordVisit } from '../lib/track';
+import { pay } from '../lib/posts';
+import { VACANCY_CATS } from '../lib/vacancySelect';
 import { supabase } from '../lib/supabase';
 import { css } from '../lib/css';
 import { SERVICES, CITY, LABELS, homePath, renoPath } from '../lib/seo/pages';
@@ -190,12 +193,7 @@ class Home extends React.Component {
       this.presence = supabase.channel('online', { config: { presence: { key } } });
       this.presence.subscribe((status) => { if (status === 'SUBSCRIBED') this.presence.track({ at: Date.now() }); });
     } catch (e) {}
-    // One visit per browser session for the daily count
-    try {
-      if (window.sessionStorage.getItem('uh_visit')) return;
-      window.sessionStorage.setItem('uh_visit', '1');
-      supabase.from('visits').insert({ path: window.location.pathname.slice(0, 100) }).then(() => {});
-    } catch (e) {}
+    recordVisit();
   }
   readAuthParams() {
     // /?auth=login&next=/job/<id> opens the login window and returns to the listing afterwards
@@ -309,8 +307,15 @@ class Home extends React.Component {
     const iErrRaw = { name: I.name.trim().length < 2, email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(I.email.trim()), phone: !(/^(420)?\d{9}$/.test(idg) || (idg.length >= 10 && idg.length <= 13 && !idg.startsWith('420'))), ok: !I.ok };
     const iErr = Object.keys(iErrRaw).reduce((o, k) => { o[k] = s.invTried && iErrRaw[k]; return o; }, {});
     const jobsList = JOBS.map((j, i) => ({ j, i })).filter(x => KEEP.includes(x.i) && (s.cat === null || x.j[0] === s.cat) && (s.applied.city < 0 || x.j[1] === s.applied.city) && (!s.applied.q || t.jobs[x.i].toLowerCase().includes(s.applied.q) || t.cats[x.j[0]][0].toLowerCase().includes(s.applied.q)));
+    // Úřad práce vacancies fill the feed below people's own listings. Ukrainian only, always marked with their source.
+    const filtered = s.cat !== null || !!s.applied.q || s.applied.city >= 0, titles = new Set();
+    const allVac = s.lang === 'uk' ? this.props.vacancies || [] : [];
+    const vac = allVac.filter(v => (s.cat === null || v.cat === s.cat) && (s.applied.city < 0 || v.city === s.applied.city) && (!s.applied.q || (v.title + ' ' + v.titleCs + ' ' + VACANCY_CATS[v.cat]).toLowerCase().includes(s.applied.q)))
+      .filter(v => filtered || (!titles.has(v.title) && titles.add(v.title))).slice(0, 8)
+      .map((v, n) => ({ cat: VACANCY_CATS[v.cat], color: PAL[v.cat % 4], title: v.title, city: t.cities[v.city], when: relDay(v.date, t), price: (pay(v) || t.neg).replace(/(\d) (?=\d)/g, '$1\u00a0').replace('від ', 'від\u00a0').replace('–', '– '), urgent: false, isNew: false, source: 'Úřad práce', hasPhoto: false, photo: '', border: '#262A40', delay: (n * 60) + 'ms', go: () => window.open(v.url, '_blank', 'noopener') }));
     return {
-      t, noJobs: jobsList.length + mine.length === 0,
+      t, noJobs: jobsList.length + mine.length + vac.length === 0, hasVacancies: vac.length > 0,
+      vacHref: '/uk/vakance' + (s.applied.city >= 0 ? '?city=' + Object.keys(CITY)[s.applied.city] : ''),
             langs: Object.keys(L).map(k => ({ lc: L[k].lc, name: L[k].name, on: s.lang === k, fg: s.lang === k ? '#FFFFFF' : '#A9AEC4', pick: () => { this.setState({ lang: k }); window.history.replaceState(null, '', homePath(k)); } })),
       langX: Object.keys(L).indexOf(s.lang) * 46,
       slotY: (s.word % 6) * 1.15,
@@ -337,7 +342,7 @@ class Home extends React.Component {
       hasFilter: s.cat !== null || !!s.applied.q || s.applied.city >= 0,
       goCats: () => { this.setState({ mega: false }); go('cats'); },
       pros: PROS.map((p, i) => ({ name: t.pros[i][0], spec: t.pros[i][1], ini: t.pros[i][0][0], city: t.cities[p[1]], langs: p[2], color: PAL[p[0] % 4], delay: (i * 80) + 'ms' })),
-      noPros: PROS.length === 0, emptyText: (s.cat !== null || s.applied.q || s.applied.city >= 0) && s.myJobs.length ? t.nothing : t.noJobs,
+      noPros: PROS.length === 0, emptyText: (s.cat !== null || s.applied.q || s.applied.city >= 0) && (s.myJobs.length || allVac.length) ? t.nothing : t.noJobs,
       footLinks: t.footer.map(f => ({ label: f[1], open: () => this.setState({ info: f[0] }) })),
       copyLine: t.copy,
       loaderOn: s.loader !== 'off', loaderOpacity: s.loader === 'on' ? 1 : 0,
@@ -358,7 +363,7 @@ class Home extends React.Component {
       infoOpen: !!s.info, infoTitle: s.info ? t.pages[s.info][0] : '', infoParas: s.info ? t.pages[s.info][1] : [], closeInfo: () => this.setState({ info: null }),
       openTerms: (e) => { e.preventDefault(); this.setState({ info: 'terms' }); }, openPriv: (e) => { e.preventDefault(); this.setState({ info: 'privacy' }); }, openRules: (e) => { e.preventDefault(); this.setState({ info: 'rules' }); },
       chips: [null, 0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ name: i === null ? t.all : t.cats[i][0], bg: i === s.cat ? '#D4FF3A' : 'transparent', fg: i === s.cat ? '#0B0D17' : '#FFFFFF', border: i === s.cat ? '#D4FF3A' : '#333852', pick: () => this.setState({ cat: i }) })),
-      jobs: mine.concat(jobsList.map((x, n) => { const j = x.j; return { cat: t.cats[j[0]][0], color: PAL[j[0] % 4], title: t.jobs[x.i], city: t.cities[j[1]] + DISTRICT[x.i], when: t.when[j[2]], price: j[4] === 'neg' ? t.neg : fmt(j[3]) + ' Kč' + (j[4] === 'h' ? '/' + t.hr : ''), urgent: j[5], delay: (n * 60) + 'ms' , go: () => this.open('worker'), isNew: false, hasPhoto: false, photo: '', border: '#262A40' }; })),
+      jobs: mine.concat(jobsList.map((x, n) => { const j = x.j; return { cat: t.cats[j[0]][0], color: PAL[j[0] % 4], title: t.jobs[x.i], city: t.cities[j[1]] + DISTRICT[x.i], when: t.when[j[2]], price: j[4] === 'neg' ? t.neg : fmt(j[3]) + ' Kč' + (j[4] === 'h' ? '/' + t.hr : ''), urgent: j[5], delay: (n * 60) + 'ms' , go: () => this.open('worker'), isNew: false, hasPhoto: false, photo: '', border: '#262A40' }; }), vac),
       steps: t.steps.map((st, i) => ({ num: '0' + (i + 1), title: st[0], text: st[1], delay: (i * 150) + 'ms', bg: ['#D4FF3A', '#7B61FF', '#FFFFFF'][i], fg: ['#0B0D17', '#FFFFFF', '#0B0D17'][i] })),
       openLogin: () => this.open(null, 'login'), openCustomer: () => this.postAd(), openWorker: () => this.open('worker'), openSignup: () => this.open(null),
       authOpen: s.auth, closeAuth: () => this.setState({ auth: false }), stop: (e) => e.stopPropagation(),
@@ -559,17 +564,24 @@ class Home extends React.Component {
 <div style={css(`display: flex; justify-content: space-between; align-items: center; gap: 8px`)}>
 <span style={css(`font-size: 12px; font-weight: 800; color: #0B0D17; background: ${j.color}; border-radius: 8px; padding: 5px 10px`)}>{j.cat}</span>
 {j.isNew ? (<><span style={css(`font-size: 12px; font-weight: 800; color: #0B0D17; background: #FFFFFF; border-radius: 8px; padding: 5px 10px; animation: pop .5s both`)}>★ {V.t.newBadge}</span></>) : null}
+{j.source ? (<><span style={css(`font-size: 12px; font-weight: 700; color: #C9CDE0; border: 1px solid #333852; border-radius: 8px; padding: 4px 9px`)}>{j.source}</span></>) : null}
 {j.urgent ? (<><span style={css(`display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #FF8A70`)}><span style={css(`width: 8px; height: 8px; border-radius: 50%; background: #FF6B4A; animation: pulse 1.1s infinite`)}></span>{V.t.urgent}</span></>) : null}
 </div>
 <h3 style={css(`margin: 0; font-size: 19px; line-height: 1.3; font-weight: 700`)}>{j.title}</h3>
 <div style={css(`display: flex; align-items: center; gap: 6px; font-size: 14px; color: #A9AEC4`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>{j.city} · {j.when}</div>
 <div style={css(`margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px dashed #333852`)}>
-<span style={css(`font-family: var(--font-unbounded), sans-serif; font-weight: 700; font-size: 18px; color: #D4FF3A`)}>{j.price}</span>
-<button onClick={(e) => { e.stopPropagation(); j.go(); }} className="cta" style={css(`height: 42px; padding: 0 14px; border-radius: 12px; border: 0; background: #FFFFFF; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px`)}>{V.t.respond}<svg className="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+<span style={css(`font-family: var(--font-unbounded), sans-serif; font-weight: 700; font-size: ${j.source ? 16 : 18}px; color: #D4FF3A`)}>{j.price}</span>
+<button onClick={(e) => { e.stopPropagation(); j.go(); }} className="cta" style={css(`height: 42px; padding: 0 14px; border-radius: 12px; border: 0; background: #FFFFFF; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px`)}>{j.source ? 'Відкрити' : V.t.respond}<svg className="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
 </div>
 </article>
 </React.Fragment>))}
 </div>
+{V.hasVacancies ? (<>
+<div style={css(`display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px`)}>
+<span style={css(`font-size: 14px; line-height: 1.5; color: #A9AEC4; max-width: 640px`)}>Оголошення з позначкою Úřad práce узято з відкритих даних чеської служби зайнятості. Вони відкриваються на її сайті.</span>
+<a href={V.vacHref} className="cta" style={css(`height: 46px; padding: 0 20px; border-radius: 12px; border: 1px solid #333852; color: #FFFFFF; font: 800 15px var(--font-manrope), sans-serif; text-decoration: none; display: inline-flex; align-items: center`)}>Усі вакансії</a>
+</div>
+</>) : null}
 {V.noJobs ? (<>
 <div style={css(`border: 1px dashed #333852; border-radius: 24px; padding: 40px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; animation: rise .4s both`)}><span style={css(`font-family: var(--font-unbounded), sans-serif; font-size: 20px; line-height: 1.35; max-width: 560px`)}>{V.emptyText}</span>{V.hasFilter ? (<><button onClick={V.resetFilters} className="cta" style={css(`height: 46px; padding: 0 20px; border-radius: 12px; border: 1px solid #333852; background: transparent; color: #FFFFFF; font: 800 15px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.reset}</button></>) : null}<button onClick={V.openCustomer} className="cta" style={css(`height: 50px; padding: 0 24px; border-radius: 14px; border: 0; background: #D4FF3A; color: #0B0D17; font: 800 15px var(--font-manrope), sans-serif; cursor: pointer`)}>{V.t.post}</button></div>
 </>) : null}
