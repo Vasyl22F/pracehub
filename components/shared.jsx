@@ -22,7 +22,7 @@ export function saveLang(lang) {
 export function LangLinks({ lang, paths }) {
   return (
     <nav aria-label="Language" style={{ display: 'flex', gap: 4 }}>
-      {[['uk', 'UA'], ['cs', 'CZ'], ['en', 'EN']].map(([l, label]) => (
+      {[['uk', 'UA'], ['cs', 'CZ'], ['en', 'EN']].filter(([l]) => paths[l]).map(([l, label]) => (
         <a key={l} href={paths[l]} hrefLang={l} aria-current={l === lang ? 'page' : undefined} onClick={() => saveLang(l)}
           style={{ padding: '8px 10px', borderRadius: 10, fontWeight: 800, fontSize: 13, textDecoration: 'none', color: l === lang ? '#fff' : MUTED, background: l === lang ? VIO : 'transparent' }}>{label}</a>
       ))}

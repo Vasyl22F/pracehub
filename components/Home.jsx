@@ -2,7 +2,7 @@
 import React from 'react';
 import { trackVisit as recordVisit } from '../lib/track';
 import { pay } from '../lib/posts';
-import { VACANCY_CATS } from '../lib/vacancySelect';
+import { VT } from '../lib/vacancyText';
 import { supabase } from '../lib/supabase';
 import { css } from '../lib/css';
 import { SERVICES, CITY, LABELS, homePath, renoPath } from '../lib/seo/pages';
@@ -307,15 +307,15 @@ class Home extends React.Component {
     const iErrRaw = { name: I.name.trim().length < 2, email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(I.email.trim()), phone: !(/^(420)?\d{9}$/.test(idg) || (idg.length >= 10 && idg.length <= 13 && !idg.startsWith('420'))), ok: !I.ok };
     const iErr = Object.keys(iErrRaw).reduce((o, k) => { o[k] = s.invTried && iErrRaw[k]; return o; }, {});
     const jobsList = JOBS.map((j, i) => ({ j, i })).filter(x => KEEP.includes(x.i) && (s.cat === null || x.j[0] === s.cat) && (s.applied.city < 0 || x.j[1] === s.applied.city) && (!s.applied.q || t.jobs[x.i].toLowerCase().includes(s.applied.q) || t.cats[x.j[0]][0].toLowerCase().includes(s.applied.q)));
-    // Úřad práce vacancies fill the feed below people's own listings. Ukrainian only, always marked with their source.
+    // Úřad práce vacancies fill the feed below people's own listings. Always marked with their source.
     const filtered = s.cat !== null || !!s.applied.q || s.applied.city >= 0, titles = new Set();
-    const allVac = s.lang === 'uk' ? this.props.vacancies || [] : [];
-    const vac = allVac.filter(v => (s.cat === null || v.cat === s.cat) && (s.applied.city < 0 || v.city === s.applied.city) && (!s.applied.q || (v.title + ' ' + v.titleCs + ' ' + VACANCY_CATS[v.cat]).toLowerCase().includes(s.applied.q)))
-      .filter(v => filtered || (!titles.has(v.title) && titles.add(v.title))).slice(0, 8)
-      .map((v, n) => ({ cat: VACANCY_CATS[v.cat], color: PAL[v.cat % 4], title: v.title, city: t.cities[v.city], when: relDay(v.date, t), price: (pay(v) || t.neg).replace(/(\d) (?=\d)/g, '$1\u00a0').replace('від ', 'від\u00a0').replace('–', '– '), urgent: false, isNew: false, source: 'Úřad práce', hasPhoto: false, photo: '', border: '#262A40', delay: (n * 60) + 'ms', go: () => window.open(v.url, '_blank', 'noopener') }));
+    const vt = VT[s.lang], allVac = vt ? this.props.vacancies || [] : [];
+    const vac = allVac.filter(v => (s.cat === null || v.cat === s.cat) && (s.applied.city < 0 || v.city === s.applied.city) && (!s.applied.q || (v.title[s.lang] + ' ' + v.original + ' ' + vt.cats[v.cat]).toLowerCase().includes(s.applied.q)))
+      .filter(v => filtered || (!titles.has(v.title[s.lang]) && titles.add(v.title[s.lang]))).slice(0, 8)
+      .map((v, n) => ({ cat: vt.cats[v.cat], color: PAL[v.cat % 4], title: v.title[s.lang], city: t.cities[v.city], when: relDay(v.date, t), price: (pay(v, s.lang) || t.neg).replace(/(\d) (?=\d)/g, '$1\u00a0').replace(vt.from + ' ', vt.from + '\u00a0').replace('–', '– '), urgent: false, isNew: false, source: 'Úřad práce', hasPhoto: false, photo: '', border: '#262A40', delay: (n * 60) + 'ms', go: () => window.open(v.url, '_blank', 'noopener') }));
     return {
       t, noJobs: jobsList.length + mine.length + vac.length === 0, hasVacancies: vac.length > 0,
-      vacHref: '/uk/vakance' + (s.applied.city >= 0 ? '?city=' + Object.keys(CITY)[s.applied.city] : ''),
+      vt, vacHref: '/' + s.lang + '/vakance' + (s.applied.city >= 0 ? '?city=' + Object.keys(CITY)[s.applied.city] : ''),
             langs: Object.keys(L).map(k => ({ lc: L[k].lc, name: L[k].name, on: s.lang === k, fg: s.lang === k ? '#FFFFFF' : '#A9AEC4', pick: () => { this.setState({ lang: k }); window.history.replaceState(null, '', homePath(k)); } })),
       langX: Object.keys(L).indexOf(s.lang) * 46,
       slotY: (s.word % 6) * 1.15,
@@ -571,15 +571,15 @@ class Home extends React.Component {
 <div style={css(`display: flex; align-items: center; gap: 6px; font-size: 14px; color: #A9AEC4`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>{j.city} · {j.when}</div>
 <div style={css(`margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px dashed #333852`)}>
 <span style={css(`font-family: var(--font-unbounded), sans-serif; font-weight: 700; font-size: ${j.source ? 16 : 18}px; color: #D4FF3A`)}>{j.price}</span>
-<button onClick={(e) => { e.stopPropagation(); j.go(); }} className="cta" style={css(`height: 42px; padding: 0 14px; border-radius: 12px; border: 0; background: #FFFFFF; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px`)}>{j.source ? 'Відкрити' : V.t.respond}<svg className="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+<button onClick={(e) => { e.stopPropagation(); j.go(); }} className="cta" style={css(`height: 42px; padding: 0 14px; border-radius: 12px; border: 0; background: #FFFFFF; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px`)}>{j.source ? V.vt.open : V.t.respond}<svg className="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
 </div>
 </article>
 </React.Fragment>))}
 </div>
 {V.hasVacancies ? (<>
 <div style={css(`display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px`)}>
-<span style={css(`font-size: 14px; line-height: 1.5; color: #A9AEC4; max-width: 640px`)}>Оголошення з позначкою Úřad práce узято з відкритих даних чеської служби зайнятості. Вони відкриваються на її сайті.</span>
-<a href={V.vacHref} className="cta" style={css(`height: 46px; padding: 0 20px; border-radius: 12px; border: 1px solid #333852; color: #FFFFFF; font: 800 15px var(--font-manrope), sans-serif; text-decoration: none; display: inline-flex; align-items: center`)}>Усі вакансії</a>
+<span style={css(`font-size: 14px; line-height: 1.5; color: #A9AEC4; max-width: 640px`)}>{V.vt.note}</span>
+<a href={V.vacHref} className="cta" style={css(`height: 46px; padding: 0 20px; border-radius: 12px; border: 1px solid #333852; color: #FFFFFF; font: 800 15px var(--font-manrope), sans-serif; text-decoration: none; display: inline-flex; align-items: center`)}>{V.vt.all}</a>
 </div>
 </>) : null}
 {V.noJobs ? (<>
