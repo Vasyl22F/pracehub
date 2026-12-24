@@ -1,5 +1,6 @@
 import { SITE, LANGS, SERVICES, CITY, COMBOS, homePath, renoPath } from 'lib/seo/pages';
 import { fetchJobs } from 'lib/jobs';
+import { VT } from 'lib/vacancyText';
 
 export const revalidate = 3600;
 
@@ -11,5 +12,5 @@ export default async function sitemap() {
   ];
   const pages = paths.flatMap((path) => LANGS.map((lang) => ({ url: SITE + path(lang) })));
   const jobs = await fetchJobs('select=id,created_at&order=created_at.desc&limit=5000', 3600);
-  return [...pages, { url: `${SITE}/uk/vakance` }, ...jobs.map((j) => ({ url: `${SITE}/job/${j.id}`, lastModified: new Date(j.created_at) }))];
+  return [...pages, ...Object.keys(VT).map((lang) => ({ url: `${SITE}/${lang}/vakance` })), ...jobs.map((j) => ({ url: `${SITE}/job/${j.id}`, lastModified: new Date(j.created_at) }))];
 }

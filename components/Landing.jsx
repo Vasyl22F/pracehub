@@ -7,6 +7,7 @@ import { Logo, LangLinks } from './shared';
 import LandingClient from './LandingClient';
 import VacancyCard from './VacancyCard';
 import { getVacancies } from '../lib/vacancies';
+import { VT } from '../lib/vacancyText';
 
 // Pages for people who look for work. The tradespeople pages are for customers, so they show no vacancies.
 const WORK_PAGES = ['brigady', 'uklid', 'stehovani', 'stavebni-prace'];
@@ -31,7 +32,7 @@ export default async function Landing({ lang, service, city }) {
   const filter = [service && `category=in.(${SERVICES[service].join(',')})`, city && `city=eq.${CITY[city]}`].filter(Boolean).join('&');
   const jobs = await fetchJobs(`select=id,title,category,city,budget,per&${filter}&order=created_at.desc&limit=6`, 3600);
 
-  const vacancies = lang === 'uk' && (!service || WORK_PAGES.includes(service))
+  const vacancies = VT[lang] && (!service || WORK_PAGES.includes(service))
     ? (await getVacancies()).filter((v) => (!service || SERVICES[service].includes(v.cat)) && (!city || v.city === CITY[city])).slice(0, 6)
     : [];
 
@@ -95,9 +96,9 @@ export default async function Landing({ lang, service, city }) {
 
         {vacancies.length > 0 && (
           <section style={section}>
-            <h2 style={h2}>Свіжі вакансії Úřad práce</h2>
-            <div style={grid(280)}>{vacancies.map((v) => <VacancyCard key={v.id} v={v} />)}</div>
-            <a href={`/uk/vakance${city ? `?city=${city}` : ''}`} style={{ ...ui.btn, ...ui.ghost, alignSelf: 'flex-start' }}>Усі вакансії</a>
+            <h2 style={h2}>{VT[lang].fresh}</h2>
+            <div style={grid(280)}>{vacancies.map((v) => <VacancyCard key={v.id} v={v} lang={lang} />)}</div>
+            <a href={`/${lang}/vakance${city ? `?city=${city}` : ''}`} style={{ ...ui.btn, ...ui.ghost, alignSelf: 'flex-start' }}>{VT[lang].all}</a>
           </section>
         )}
 
