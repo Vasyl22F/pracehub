@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { CATS, CITIES, LIME, INK, LINE, MUTED, ui, TopBar, fmt, fmtDate, readLang, photoPath, Stars } from './shared';
+import { Views } from './PostMeta';
 
 const T = {
   uk: {
@@ -204,6 +205,7 @@ export default function MyView() {
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 14 }}>
                   <b style={{ color: LIME }}>{fmt(j.budget)} Kč{j.per === 1 ? t.perHour : ''}</b>
                   <a href={`/job/${j.id}`} style={{ color: j.nResp ? LIME : MUTED, fontWeight: 700 }}>💬 {j.nResp} {t.responses}</a>
+                  <span style={{ color: MUTED }}><Views id={j.id} lang={lang} /></span>
                 </div>
               </div>
             </div>

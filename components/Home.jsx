@@ -4,6 +4,8 @@ import { trackVisit as recordVisit } from '../lib/track';
 import { pay } from '../lib/posts';
 import { VT } from '../lib/vacancyText';
 import { supabase } from '../lib/supabase';
+import { countView } from '../lib/views';
+import PostMeta from './PostMeta';
 import { css } from '../lib/css';
 import { SERVICES, CITY, LABELS, homePath, renoPath } from '../lib/seo/pages';
 
@@ -168,7 +170,6 @@ const FEAT_ICONS = ['M20 12V8H4v12h8M4 8l2-4h12l2 4M16 19l2 2 4-4', 'M3 12h18M12
 const BRICKS = [];
 for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) BRICKS.push({ x: c * 60 + (r % 2 ? 30 : 0) - (r % 2 && c === 3 ? 0 : 0), y: r * 30, delay: ((r * 4 + c) * 85) + 'ms', bg: ['#D4FF3A', '#7B61FF', '#FFFFFF', '#B9A8FF'][(r + c) % 4] });
 const STORE = { get(k) { try { const v = window.localStorage.getItem('pracehub_' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }, set(k, v) { try { if (v === null) window.localStorage.removeItem('pracehub_' + k); else window.localStorage.setItem('pracehub_' + k, JSON.stringify(v)); } catch (e) {} } };
-const relDay = (iso, t) => { const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); if (d <= 0) return t.when[0]; if (d === 1) return t.when[1]; return new Date(iso).toLocaleDateString(); };
 const PAL = ['#D4FF3A', '#B9A8FF', '#FFB4A2', '#8FE3FF'];
 // The customer came to post a listing but must confirm the e-mail first: remember it for three days
 const POST_WAIT = 3 * 86400000;
@@ -311,7 +312,7 @@ class Home extends React.Component {
     const pe = {}, pb = {}, pSet = {};
     Object.keys(pv).forEach(k => { pe[k] = pT && !pv[k]; pb[k] = pe[k] ? red : grey; });
     ['title', 'cat', 'date', 'desc', 'city', 'addr', 'budget', 'phone', 'email'].forEach(k => { pSet[k] = (e) => { const val = e.target.value; this.setState(st => ({ pf: { ...st.pf, [k]: val } })); }; });
-    const mine = s.myJobs.filter(m => (s.cat === null || m.cat === s.cat)).map(m => ({ cat: t.cats[m.cat][0], color: PAL[m.cat % 4], title: m.title, city: t.cities[m.city], when: m.created ? relDay(m.created, t) : t.when[0], price: fmt(m.budget) + ' Kč' + (m.per ? '/' + t.hr : ''), urgent: false, isNew: true, photo: m.photo, hasPhoto: !!m.photo, border: '#7B61FF', delay: '0ms', go: () => { if (m.id) window.location.href = '/job/' + m.id; } }));
+    const mine = s.myJobs.filter(m => (s.cat === null || m.cat === s.cat)).map(m => ({ cat: t.cats[m.cat][0], color: PAL[m.cat % 4], title: m.title, city: t.cities[m.city], meta: m.id ? { id: m.id, date: m.created, lang: s.lang } : null, price: fmt(m.budget) + ' Kč' + (m.per ? '/' + t.hr : ''), urgent: false, isNew: true, photo: m.photo, hasPhoto: !!m.photo, border: '#7B61FF', delay: '0ms', go: () => { if (m.id) window.location.href = '/job/' + m.id; } }));
     const I = s.inv, idg = I.phone.replace(/\D/g, '');
     const iErrRaw = { name: I.name.trim().length < 2, email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(I.email.trim()), phone: !(/^(420)?\d{9}$/.test(idg) || (idg.length >= 10 && idg.length <= 13 && !idg.startsWith('420'))), ok: !I.ok };
     const iErr = Object.keys(iErrRaw).reduce((o, k) => { o[k] = s.invTried && iErrRaw[k]; return o; }, {});
@@ -321,7 +322,7 @@ class Home extends React.Component {
     const vt = VT[s.lang], allVac = vt ? this.props.vacancies || [] : [];
     const vac = allVac.filter(v => (s.cat === null || v.cat === s.cat) && (s.applied.city < 0 || v.city === s.applied.city) && (!s.applied.q || (v.title[s.lang] + ' ' + v.original + ' ' + vt.cats[v.cat]).toLowerCase().includes(s.applied.q)))
       .filter(v => filtered || (!titles.has(v.title[s.lang]) && titles.add(v.title[s.lang]))).slice(0, 8)
-      .map((v, n) => ({ cat: vt.cats[v.cat], color: PAL[v.cat % 4], title: v.title[s.lang], city: t.cities[v.city], when: relDay(v.date, t), price: (pay(v, s.lang) || t.neg).replace(/(\d) (?=\d)/g, '$1\u00a0').replace(vt.from + ' ', vt.from + '\u00a0').replace('–', '– '), urgent: false, isNew: false, source: 'Úřad práce', hasPhoto: false, photo: '', border: '#262A40', delay: (n * 60) + 'ms', go: () => window.open(v.url, '_blank', 'noopener') }));
+      .map((v, n) => ({ cat: vt.cats[v.cat], color: PAL[v.cat % 4], title: v.title[s.lang], city: t.cities[v.city], meta: { id: v.id, date: v.date, label: vt.updated, lang: s.lang }, price: (pay(v, s.lang) || t.neg).replace(/(\d) (?=\d)/g, '$1\u00a0').replace(vt.from + ' ', vt.from + '\u00a0').replace('–', '– '), urgent: false, isNew: false, source: 'Úřad práce', hasPhoto: false, photo: '', border: '#262A40', delay: (n * 60) + 'ms', go: () => { countView(v.id); window.open(v.url, '_blank', 'noopener'); } }));
     return {
       t, noJobs: jobsList.length + mine.length + vac.length === 0, hasVacancies: vac.length > 0,
       vt, vacHref: '/' + s.lang + '/vakance' + (s.applied.city >= 0 ? '?city=' + Object.keys(CITY)[s.applied.city] : ''),
@@ -577,7 +578,8 @@ class Home extends React.Component {
 {j.urgent ? (<><span style={css(`display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #FF8A70`)}><span style={css(`width: 8px; height: 8px; border-radius: 50%; background: #FF6B4A; animation: pulse 1.1s infinite`)}></span>{V.t.urgent}</span></>) : null}
 </div>
 <h3 style={css(`margin: 0; font-size: 19px; line-height: 1.3; font-weight: 700`)}>{j.title}</h3>
-<div style={css(`display: flex; align-items: center; gap: 6px; font-size: 14px; color: #A9AEC4`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>{j.city} · {j.when}</div>
+<div style={css(`display: flex; align-items: center; gap: 6px; font-size: 14px; color: #A9AEC4`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>{j.city}{j.when ? ` · ${j.when}` : ''}</div>
+{j.meta ? <PostMeta {...j.meta} /> : null}
 <div style={css(`margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px dashed #333852`)}>
 <span style={css(`font-family: var(--font-unbounded), sans-serif; font-weight: 700; font-size: ${j.source ? 16 : 18}px; color: #D4FF3A`)}>{j.price}</span>
 <button onClick={(e) => { e.stopPropagation(); j.go(); }} className="cta" style={css(`height: 42px; padding: 0 14px; border-radius: 12px; border: 0; background: #FFFFFF; color: #0B0D17; font: 800 14px var(--font-manrope), sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px`)}>{j.source ? V.vt.open : V.t.respond}<svg className="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>

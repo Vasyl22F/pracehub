@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
 
-import { LIME, VIO, INK, CARD, LINE, MUTED, PAL, CATS, CITIES, ui, fmt } from '../lib/theme';
+import { LIME, VIO, INK, CARD, LINE, MUTED, PAL, CATS, CITIES, ui, fmt, fmtDate } from '../lib/theme';
 
-export { LIME, VIO, INK, CARD, LINE, MUTED, PAL, CATS, CITIES, ui, fmt };
+export { LIME, VIO, INK, CARD, LINE, MUTED, PAL, CATS, CITIES, ui, fmt, fmtDate };
 
 export function readLang() {
   try { const l = JSON.parse(window.localStorage.getItem('pracehub_lang') || 'null'); if (CATS[l]) return l; } catch (e) {}
@@ -48,7 +48,6 @@ export function TopBar({ right }) {
   );
 }
 
-export const fmtDate = (d, lang) => new Date(d).toLocaleDateString(lang === 'uk' ? 'uk-UA' : lang === 'cs' ? 'cs-CZ' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Prague' });
 export const photoPath = (url) => { const i = url.indexOf('/job-photos/'); return i >= 0 ? decodeURIComponent(url.slice(i + 12).split('?')[0]) : null; };
 
 /** Read-only stars, e.g. <Stars value={4.5} /> */

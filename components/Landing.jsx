@@ -5,6 +5,7 @@ import { crumbsLd, jsonLd } from '../lib/seo/meta';
 import { fetchJobs } from '../lib/jobs';
 import { Logo, LangLinks } from './shared';
 import LandingClient from './LandingClient';
+import PostMeta from './PostMeta';
 import VacancyCard from './VacancyCard';
 import { getVacancies } from '../lib/vacancies';
 import { VT } from '../lib/vacancyText';
@@ -30,7 +31,7 @@ export default async function Landing({ lang, service, city }) {
   if (city) crumbs.push([names[city], path(lang)]);
 
   const filter = [service && `category=in.(${SERVICES[service].join(',')})`, city && `city=eq.${CITY[city]}`].filter(Boolean).join('&');
-  const jobs = await fetchJobs(`select=id,title,category,city,budget,per&${filter}&order=created_at.desc&limit=6`, 3600);
+  const jobs = await fetchJobs(`select=id,title,category,city,budget,per,created_at&${filter}&order=created_at.desc&limit=6`, 3600);
 
   const vacancies = VT[lang] && (!service || WORK_PAGES.includes(service))
     ? (await getVacancies()).filter((v) => (!service || SERVICES[service].includes(v.cat)) && (!city || v.city === CITY[city])).slice(0, 6)
@@ -88,6 +89,7 @@ export default async function Landing({ lang, service, city }) {
                   <span style={{ color: MUTED, fontSize: 13 }}>{CATS[lang][j.category]} · {CITIES[lang][j.city]}</span>
                   <b style={{ fontSize: 18 }}>{j.title}</b>
                   <span style={{ color: LIME, fontWeight: 800 }}>{fmt(j.budget)} Kč{j.per === 1 ? u.perHour : ''}</span>
+                  <PostMeta id={j.id} date={j.created_at} lang={lang} />
                 </a>
               ))}
             </div>
