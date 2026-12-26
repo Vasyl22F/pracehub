@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { trackVisit } from '../lib/track';
+import { countView } from '../lib/views';
+import PostMeta from './PostMeta';
 
 import { CATS, CITIES, LIME, INK, CARD, LINE, MUTED, PAL, ui, Logo, fmt, fmtDate, readLang, Stars, StarPicker, RatingLine, RW } from './shared';
 
@@ -66,6 +68,7 @@ export default function JobView({ id, initial }) {
       setUid(me);
       const { data } = await supabase.from('jobs').select('id, user_id, title, category, description, city, work_date, budget, per, photos, status, created_at').eq('id', id).maybeSingle();
       setJob(data || null);
+      if (data && data.status === 'active' && data.user_id !== me) countView(id);
       if (!data || !me) return;
       if (data.user_id === me) {
         const [p, r] = await Promise.all([
@@ -140,7 +143,8 @@ export default function JobView({ id, initial }) {
             <div style={{ ...ui.card, display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: INK, background: PAL[job.category % 4], borderRadius: 8, padding: '5px 10px' }}>{CATS[lang][job.category]}</span>
-                <span style={{ color: MUTED, fontSize: 14 }}>📍 {CITIES[lang][job.city]} · {t.posted} {fmtDate(job.created_at, lang)}</span>
+                <span style={{ color: MUTED, fontSize: 14 }}>📍 {CITIES[lang][job.city]}</span>
+                <PostMeta id={id} date={job.created_at} label={t.posted} lang={lang} />
               </div>
               <h1 style={{ ...ui.h, fontSize: 'clamp(24px, 4vw, 36px)', lineHeight: 1.15 }}>{job.title}</h1>
               {photos.length > 0 && (
